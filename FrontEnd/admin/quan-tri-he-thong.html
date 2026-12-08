@@ -1,0 +1,2998 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Quản trị hệ thống - Giảng viên Ảo TTHCM</title>
+    <link rel="stylesheet" href="../css/base/variables.css" />
+    <link rel="stylesheet" href="../css/base/reset.css" />
+    <link rel="stylesheet" href="../css/layout/layout.css" />
+    <link rel="stylesheet" href="../css/components/header.css" />
+    <link rel="stylesheet" href="../css/components/bottom-nav.css" />
+    <link rel="stylesheet" href="../css/components/card.css" />
+    <link rel="stylesheet" href="../css/components/button.css" />
+    <link rel="stylesheet" href="../css/components/modal.css" />
+    <link rel="stylesheet" href="../css/components/form.css" />
+    <link rel="stylesheet" href="../css/components/table-grid.css" />
+    <link rel="stylesheet" href="../css/components/badge.css" />
+    <link rel="stylesheet" href="../css/components/chat.css" />
+    <link rel="stylesheet" href="../css/components/quiz.css" />
+    <link rel="stylesheet" href="../css/components/progress-list.css" />
+    <link rel="stylesheet" href="../css/components/settings-row.css" />
+    <link rel="stylesheet" href="../css/components/misc.css" />
+    <link rel="stylesheet" href="../css/base/dark-mode.css" />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"
+    />
+    <script src="../api-client.js?v=20261126a"></script>
+    <!-- mammoth + pdf.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <!-- SheetJS for Excel import -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <!-- Chart.js — dùng cho pie chart tỷ lệ vai trò ở Dashboard Admin -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+      body {
+        background: #f5f5f5;
+        padding-top: 70px;
+        padding-bottom: 80px;
+      }
+      .admin-wrap {
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: 16px;
+      }
+
+      /* Sidebar tabs */
+      .admin-layout {
+        display: flex;
+        gap: 16px;
+      }
+      .admin-sidebar {
+        width: 200px;
+        flex-shrink: 0;
+      }
+      .admin-content {
+        flex: 1;
+        min-width: 0;
+      }
+
+      .sidebar-nav {
+        background: white;
+        border-radius: 14px;
+        overflow: hidden;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+      }
+      .sidebar-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 13px 16px;
+        cursor: pointer;
+        font-size: 0.82rem;
+        font-weight: 600;
+        color: var(--gray-600);
+        transition: all 0.15s;
+        border-left: 3px solid transparent;
+      }
+
+      /* Sidebar collapse toggle (VIỆC 2 phần cuối) — chỉ xuất hiện trên màn nhỏ, ẩn hẳn trên
+      desktop. sidebar-nav mặc định thu gọn trên mobile, bấm nút mới xổ ra — khác hành vi cũ (luôn
+      xổ hết, chiếm hết màn hình trước khi thấy nội dung chính). */
+      .sidebar-toggle {
+        display: none;
+        width: 100%;
+        align-items: center;
+        gap: 8px;
+        background: white;
+        border: none;
+        border-radius: 14px;
+        padding: 13px 16px;
+        font-weight: 700;
+        font-size: 0.82rem;
+        color: var(--red);
+        cursor: pointer;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+        margin-bottom: 8px;
+        font-family: "Be Vietnam Pro", sans-serif;
+      }
+      .sidebar-toggle i.fa-chevron-down {
+        margin-left: auto;
+        transition: transform 0.2s;
+      }
+      .sidebar-toggle.expanded i.fa-chevron-down {
+        transform: rotate(180deg);
+      }
+      .sidebar-item:hover {
+        background: var(--red-bg);
+        color: var(--red);
+      }
+      .sidebar-item.active {
+        background: var(--red-bg);
+        color: var(--red);
+        border-left-color: var(--red);
+      }
+      .sidebar-item i {
+        width: 16px;
+        text-align: center;
+      }
+      .sidebar-section {
+        font-size: 0.65rem;
+        font-weight: 700;
+        letter-spacing: 1px;
+        color: var(--gray-400);
+        padding: 12px 16px 4px;
+        text-transform: uppercase;
+      }
+
+      /* Panels */
+      .panel {
+        display: none;
+      }
+      .panel.active {
+        display: block;
+      }
+
+      /* Stats overview */
+      .overview-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 12px;
+        margin-bottom: 16px;
+      }
+      .ov-card {
+        background: white;
+        border-radius: 12px;
+        padding: 16px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        text-align: center;
+      }
+      .ov-icon {
+        width: 44px;
+        height: 44px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.2rem;
+        margin: 0 auto 8px;
+      }
+      .ov-value {
+        font-family: "Oswald", sans-serif;
+        font-size: 1.8rem;
+        font-weight: 700;
+      }
+      .ov-label {
+        font-size: 0.7rem;
+        color: var(--gray-500);
+      }
+
+      /* Chức vụ badge (dùng ở panel Hồ sơ cá nhân) — cùng CSS với
+      teacher/quan-ly-noi-dung.html, xem chucVuBadge() trong admin-common.js */
+      .chucvu-badge {
+        display: inline-block;
+        font-size: 0.68rem;
+        font-weight: 700;
+        padding: 2px 9px;
+        border-radius: 100px;
+        white-space: nowrap;
+      }
+      .chucvu-badge.cv-hocvien {
+        background: #f0f0f0;
+        color: var(--gray-600);
+      }
+      .chucvu-badge.cv-loptruong {
+        background: #fff8e1;
+        color: #f57f17;
+      }
+      .chucvu-badge.cv-loppho {
+        background: #e3f2fd;
+        color: #1565c0;
+      }
+
+      /* Breadcrumb (VIỆC 2 mục 1) */
+      .breadcrumb {
+        font-size: 0.78rem;
+        color: var(--gray-500);
+        margin-bottom: 14px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+      .breadcrumb-link {
+        color: var(--red);
+        cursor: pointer;
+        font-weight: 600;
+      }
+      .breadcrumb-link:hover {
+        text-decoration: underline;
+      }
+      .breadcrumb-sep {
+        color: var(--gray-300);
+      }
+      .breadcrumb-current {
+        color: var(--gray-700);
+        font-weight: 700;
+      }
+
+      /* Empty/loading/error state (VIỆC 2 phần cuối) — tận dụng .empty/.empty i sẵn có ở
+      misc.css (icon lớn + text căn giữa), chỉ thêm màu riêng cho trạng thái lỗi. */
+      .empty.state-error {
+        color: #c62828;
+      }
+      .empty.state-error i {
+        color: #c62828;
+      }
+
+      /* Pagination + sort (VIỆC 2 mục 2) */
+      .data-table th.sortable {
+        cursor: pointer;
+        user-select: none;
+      }
+      .data-table th.sortable:hover {
+        color: var(--red);
+      }
+      .sort-icon {
+        font-size: 0.7rem;
+        margin-left: 4px;
+      }
+      .pagination {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        padding: 12px;
+      }
+      .pagination-info {
+        font-size: 0.78rem;
+        color: var(--gray-500);
+        font-weight: 600;
+      }
+
+      /* Table */
+      .data-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.8rem;
+      }
+      .data-table th {
+        background: #f8f8f8;
+        padding: 10px 12px;
+        text-align: left;
+        font-weight: 700;
+        color: var(--gray-600);
+        border-bottom: 2px solid #eee;
+        white-space: nowrap;
+      }
+      .data-table td {
+        padding: 10px 12px;
+        border-bottom: 1px solid #f0f0f0;
+        vertical-align: middle;
+      }
+      .data-table tr:hover td {
+        background: #fafafa;
+      }
+      .data-table-wrap {
+        background: white;
+        border-radius: 14px;
+        overflow: hidden;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+      }
+
+      /* Badges */
+      .role-badge {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 10px;
+        font-size: 0.68rem;
+        font-weight: 700;
+      }
+      .role-badge.teacher {
+        background: #fff3e0;
+        color: #e65100;
+      }
+      .role-badge.student {
+        background: #e3f2fd;
+        color: #1565c0;
+      }
+      .role-badge.admin {
+        background: var(--red-bg);
+        color: var(--red);
+      }
+
+      /* Import zone */
+      .import-area {
+        border: 2px dashed #ddd;
+        border-radius: 12px;
+        padding: 28px;
+        text-align: center;
+        cursor: pointer;
+        transition: all 0.2s;
+        background: white;
+        position: relative;
+        margin-bottom: 14px;
+      }
+      .import-area:hover {
+        border-color: var(--red);
+        background: var(--red-bg);
+      }
+      .import-area input {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+        cursor: pointer;
+        width: 100%;
+        height: 100%;
+      }
+
+      /* Search */
+      .search-row {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 14px;
+        flex-wrap: wrap;
+      }
+      .search-input {
+        flex: 1;
+        min-width: 200px;
+        border: 1.5px solid #ddd;
+        border-radius: 8px;
+        padding: 8px 12px;
+        font-size: 0.82rem;
+        font-family: "Be Vietnam Pro", sans-serif;
+        outline: none;
+      }
+      .search-input:focus {
+        border-color: var(--red);
+      }
+      .account-create-dialog { margin: auto; padding: 0; border: 0; }
+      .account-create-dialog::backdrop { background: #0009; }
+      .account-create-dialog fieldset { border: 0; padding: 0; min-width: 0; }
+      .account-create-status { margin-top: 8px; color: var(--red-dark); }
+      .account-create-status:empty { display: none; }
+
+      /* Toast */
+      .toast {
+        position: fixed;
+        bottom: 24px;
+        right: 24px;
+        background: #323232;
+        color: white;
+        padding: 12px 20px;
+        border-radius: 10px;
+        font-size: 0.82rem;
+        font-weight: 600;
+        z-index: 9999;
+        transform: translateY(100px);
+        transition: transform 0.3s;
+      }
+      .toast.show {
+        transform: translateY(0);
+      }
+      .toast.success {
+        background: #2e7d32;
+      }
+      .toast.error {
+        background: #c62828;
+      }
+
+      /* Progress bar */
+      .import-prog {
+        background: #f0f0f0;
+        border-radius: 6px;
+        height: 8px;
+        margin-top: 10px;
+        overflow: hidden;
+        display: none;
+      }
+
+      /* ── BATCH IMPORT ── */
+      .batch-drop {
+        border: 2px dashed #90caf9;
+        border-radius: 16px;
+        padding: 36px 20px;
+        text-align: center;
+        cursor: pointer;
+        transition: all 0.2s;
+        background: #f0f7ff;
+        position: relative;
+        margin-bottom: 16px;
+      }
+      .batch-drop:hover,
+      .batch-drop.drag-over {
+        border-color: #1565c0;
+        background: #e3f2fd;
+      }
+      .batch-drop input {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+        cursor: pointer;
+        width: 100%;
+        height: 100%;
+      }
+      .batch-drop-icon {
+        font-size: 2.5rem;
+        color: #1565c0;
+        margin-bottom: 10px;
+      }
+      .batch-drop-title {
+        font-weight: 700;
+        font-size: 0.95rem;
+        margin-bottom: 4px;
+      }
+      .batch-drop-sub {
+        font-size: 0.75rem;
+        color: var(--gray-500);
+      }
+
+      .batch-file-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin-bottom: 16px;
+      }
+      .batch-file-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        background: white;
+        border: 1px solid var(--gray-200);
+        border-radius: 10px;
+        padding: 10px 14px;
+      }
+      .batch-file-icon {
+        font-size: 1.3rem;
+        flex-shrink: 0;
+      }
+      .batch-file-info {
+        flex: 1;
+        min-width: 0;
+      }
+      .batch-file-name {
+        font-size: 0.8rem;
+        font-weight: 600;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .batch-file-meta {
+        font-size: 0.68rem;
+        color: var(--gray-500);
+      }
+      .batch-file-status {
+        font-size: 0.72rem;
+        font-weight: 700;
+        flex-shrink: 0;
+      }
+      .bfs-pending {
+        color: var(--gray-400);
+      }
+      .bfs-loading {
+        color: #1565c0;
+      }
+      .bfs-done {
+        color: #2e7d32;
+      }
+      .bfs-error {
+        color: var(--red);
+      }
+
+      .batch-overall {
+        background: var(--gray-100);
+        border-radius: 10px;
+        padding: 12px 16px;
+        margin-bottom: 12px;
+        display: none;
+      }
+      .batch-overall-bar {
+        height: 6px;
+        background: var(--gray-200);
+        border-radius: 4px;
+        margin: 8px 0 4px;
+        overflow: hidden;
+      }
+      .batch-overall-fill {
+        height: 100%;
+        background: linear-gradient(90deg, #1565c0, #42a5f5);
+        border-radius: 4px;
+        transition: width 0.4s;
+      }
+      .batch-overall-text {
+        font-size: 0.72rem;
+        color: var(--gray-600);
+        font-weight: 600;
+      }
+      .batch-summary {
+        font-size: 0.72rem;
+        color: var(--gray-500);
+        margin-top: 4px;
+      }
+      .import-prog-fill {
+        height: 100%;
+        background: var(--red);
+        border-radius: 6px;
+        transition: width 0.3s;
+      }
+
+      /* Question card */
+      .q-card {
+        background: white;
+        border-radius: 10px;
+        padding: 14px;
+        margin-bottom: 8px;
+        border: 1px solid #eee;
+      }
+      .q-card:hover {
+        border-color: #ffcdd2;
+      }
+      .q-chapter {
+        font-size: 0.68rem;
+        font-weight: 700;
+        color: var(--red);
+        text-transform: uppercase;
+        margin-bottom: 4px;
+      }
+      .q-text {
+        font-size: 0.82rem;
+        font-weight: 600;
+        color: var(--gray-800);
+        margin-bottom: 6px;
+      }
+      .q-opts {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+      .q-opt {
+        font-size: 0.7rem;
+        padding: 2px 8px;
+        border-radius: 10px;
+        background: var(--gray-100);
+        color: var(--gray-600);
+      }
+      .q-opt.correct {
+        background: #e8f5e9;
+        color: #2e7d32;
+        font-weight: 700;
+      }
+
+      /* ── ADMIN DASHBOARD (trung tâm điều hành — KHÔNG dùng chung với Teacher) ── */
+      .admin-hero {
+        background: linear-gradient(135deg, var(--red-dark), var(--red));
+        border-radius: 16px;
+        padding: 20px 22px;
+        color: white;
+        margin-bottom: 16px;
+      }
+      .admin-hero-title {
+        font-family: "Oswald", sans-serif;
+        font-size: 1.15rem;
+        font-weight: 700;
+        letter-spacing: 0.3px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .admin-hero-sub {
+        font-size: 0.78rem;
+        opacity: 0.85;
+        margin-top: 4px;
+      }
+      .admin-overview-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+      .admin-pie-wrap {
+        max-width: 300px;
+        height: 240px;
+        margin: 4px auto 0;
+      }
+
+      /* Responsive */
+      @media (max-width: 640px) {
+        .admin-layout {
+          flex-direction: column;
+        }
+        .admin-sidebar {
+          width: 100%;
+        }
+        .overview-grid {
+          grid-template-columns: 1fr 1fr;
+        }
+        .sidebar-toggle {
+          display: flex;
+        }
+        .sidebar-nav {
+          display: none;
+        }
+        .sidebar-nav.expanded {
+          display: block;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="app-header">
+      <div class="header-inner">
+        <a href="../index.html" class="logo-wrap">
+          <div class="logo-badge"><i class="fas fa-shield-alt"></i>ADMIN</div>
+          <div class="logo-info">
+            <div class="logo-title">Quản trị hệ thống</div>
+            <div class="logo-sub" id="adminName">Admin · TTHCM</div>
+          </div>
+        </a>
+        <div class="header-actions">
+          <a href="../index.html" class="btn btn-outline btn-sm"
+            ><i class="fas fa-home"></i> Về trang chủ</a
+          >
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <div class="admin-wrap">
+        <div class="admin-layout">
+          <!-- Sidebar -->
+          <div class="admin-sidebar">
+            <!-- Chỉ hiện trên màn nhỏ (xem .sidebar-toggle trong <style>) -->
+            <button
+              class="sidebar-toggle"
+              id="sidebarToggle"
+              onclick="toggleSidebar()"
+            >
+              <i class="fas fa-bars"></i> Menu quản trị
+              <i class="fas fa-chevron-down"></i>
+            </button>
+            <div class="sidebar-nav" id="sidebarNav">
+              <div class="sidebar-section">Tổng quan</div>
+              <div class="sidebar-item active" onclick="showPanel('overview')">
+                <i class="fas fa-chart-pie"></i> Dashboard
+              </div>
+              <div class="sidebar-item" onclick="showPanel('results')">
+                <i class="fas fa-clipboard-list"></i> Kết quả thi
+              </div>
+
+              <div class="sidebar-section">Học viên</div>
+              <div class="sidebar-item" onclick="showPanel('students')">
+                <i class="fas fa-users"></i> Danh sách HV
+              </div>
+
+              <div class="sidebar-section">Khóa / Lớp</div>
+              <div class="sidebar-item" onclick="showPanel('khoalop')">
+                <i class="fas fa-graduation-cap"></i> Quản lý Khóa/Lớp
+              </div>
+
+              <div class="sidebar-section">Hệ thống</div>
+              <div class="sidebar-item" onclick="showPanel('profile')">
+                <i class="fas fa-user"></i> Hồ sơ cá nhân
+              </div>
+              <div class="sidebar-item" onclick="showPanel('settings')">
+                <i class="fas fa-cog"></i> Cài đặt
+              </div>
+              <div class="header-actions">
+                <button
+                  class="btn btn-outline btn-sm"
+                  onclick="signOut()"
+                  style="color: var(--red); border-color: var(--red)"
+                >
+                  <i class="fas fa-sign-out-alt"></i> Đăng xuất
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Content -->
+          <div class="admin-content">
+            <!-- VIỆC 2 mục 1: breadcrumb — 1 thanh chung, cập nhật qua updateBreadcrumb() mỗi khi
+            đổi panel (hook trong showPanel() ở admin-common.js, guard typeof nên không ảnh hưởng
+            Teacher). Xem updateBreadcrumb/updateBreadcrumbForKhoaLop ở cuối file. -->
+            <div class="breadcrumb" id="breadcrumb"></div>
+
+            <!-- ======= DASHBOARD (Admin only — trung tâm điều hành, KHÔNG dùng chung với Teacher) ======= -->
+            <div class="panel active" id="panel-overview">
+              <div class="admin-hero">
+                <div class="admin-hero-title">
+                  <i class="fas fa-shield-alt"></i> Trung tâm điều hành hệ thống
+                </div>
+                <div class="admin-hero-sub">
+                  Toàn cảnh học viên · giáo viên · ngân hàng câu hỏi · tài liệu
+                </div>
+              </div>
+
+              <div class="overview-grid admin-overview-grid">
+                <div class="ov-card">
+                  <div class="ov-icon" style="background: #e3f2fd">
+                    <i class="fas fa-user-graduate" style="color: #1565c0"></i>
+                  </div>
+                  <div
+                    class="ov-value"
+                    id="adm-ov-students"
+                    style="color: #1565c0"
+                  >
+                    —
+                  </div>
+                  <div class="ov-label">Học viên</div>
+                </div>
+                <div class="ov-card">
+                  <div class="ov-icon" style="background: #fff3e0">
+                    <i
+                      class="fas fa-chalkboard-teacher"
+                      style="color: #e65100"
+                    ></i>
+                  </div>
+                  <div
+                    class="ov-value"
+                    id="adm-ov-teachers"
+                    style="color: #e65100"
+                  >
+                    —
+                  </div>
+                  <div class="ov-label">Giáo viên</div>
+                </div>
+                <div class="ov-card">
+                  <div class="ov-icon" style="background: var(--red-bg)">
+                    <i class="fas fa-user-shield" style="color: var(--red)"></i>
+                  </div>
+                  <div
+                    class="ov-value"
+                    id="adm-ov-admins"
+                    style="color: var(--red)"
+                  >
+                    —
+                  </div>
+                  <div class="ov-label">Quản trị viên</div>
+                </div>
+                <div class="ov-card">
+                  <div class="ov-icon" style="background: #e8f5e9">
+                    <i class="fas fa-question" style="color: #2e7d32"></i>
+                  </div>
+                  <div
+                    class="ov-value"
+                    id="adm-ov-questions"
+                    style="color: #2e7d32"
+                  >
+                    —
+                  </div>
+                  <div class="ov-label">Câu hỏi TN</div>
+                </div>
+                <div class="ov-card">
+                  <div class="ov-icon" style="background: #f3e5f5">
+                    <i class="fas fa-comments" style="color: #6a1b9a"></i>
+                  </div>
+                  <div class="ov-value" id="adm-ov-oral" style="color: #6a1b9a">
+                    —
+                  </div>
+                  <div class="ov-label">Câu hỏi vấn đáp</div>
+                </div>
+                <div class="ov-card">
+                  <div class="ov-icon" style="background: #fff8e1">
+                    <i class="fas fa-folder-open" style="color: #f9a825"></i>
+                  </div>
+                  <div
+                    class="ov-value"
+                    id="adm-ov-materials"
+                    style="color: #f9a825"
+                  >
+                    —
+                  </div>
+                  <div class="ov-label">Tài liệu bài giảng</div>
+                </div>
+              </div>
+
+              <div
+                style="
+                  display: flex;
+                  gap: 14px;
+                  flex-wrap: wrap;
+                  margin-top: 14px;
+                "
+              >
+                <div
+                  class="card"
+                  style="flex: 1; min-width: 280px; margin-top: 0"
+                >
+                  <div class="card-title" style="margin-bottom: 10px">
+                    <i class="fas fa-chart-pie"></i> Tỷ lệ vai trò người dùng
+                  </div>
+                  <div class="admin-pie-wrap">
+                    <canvas id="adm-role-pie"></canvas>
+                  </div>
+                </div>
+                <div
+                  class="card"
+                  style="flex: 1; min-width: 280px; margin-top: 0"
+                >
+                  <div class="card-title" style="margin-bottom: 10px">
+                    <i class="fas fa-chart-bar"></i> Câu hỏi TN theo Chương
+                  </div>
+                  <div class="admin-pie-wrap">
+                    <canvas id="adm-chapter-bar"></canvas>
+                  </div>
+                </div>
+              </div>
+
+              <div
+                id="ov-note"
+                style="
+                  font-size: 0.78rem;
+                  color: var(--gray-500);
+                  margin: 12px 0;
+                "
+              ></div>
+
+              <!-- Việc 7 (2026-08-16) — "Theo dõi Giáo viên": liệt kê thông tin, sắp theo TÊN (không
+              phải điểm/hiệu suất) — cố ý KHÔNG có biểu đồ so sánh/xếp hạng giữa các giáo viên, đây
+              là quyết định nghiệp vụ nhạy cảm đã dừng lại chờ duyệt riêng (xem báo cáo). -->
+              <div class="card" style="margin-top: 14px">
+                <div class="card-title" style="margin-bottom: 10px">
+                  <i class="fas fa-chalkboard-teacher"></i> Theo dõi Giáo viên
+                </div>
+                <div class="data-table-wrap">
+                  <div style="overflow-x: auto">
+                    <table class="data-table" id="adm-teacher-table">
+                      <thead>
+                        <tr>
+                          <th>Giáo viên</th>
+                          <th>Số lớp</th>
+                          <th>Tổng học viên</th>
+                          <th>Điểm TB Thi thử</th>
+                          <th>Điểm TB Luyện tập</th>
+                          <th>Câu hỏi đã tạo</th>
+                          <th>Tài liệu đã tạo</th>
+                        </tr>
+                      </thead>
+                      <tbody id="adm-teacher-rows">
+                        <tr>
+                          <td colspan="7" class="empty">
+                            <i class="fas fa-spinner fa-spin"></i>Đang tải...
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- VIỆC 3: đã xóa panel Câu hỏi TN/VĐ/Import/Tài liệu bài giảng — thuộc phạm vi Teacher
+            (teacher/quan-ly-noi-dung.html đã có đủ 4 panel này), Admin không cần trùng lặp. -->
+
+            <!-- ======= STUDENTS (chỉ Admin) ======= -->
+            <div class="panel" id="panel-students">
+              <div class="page-title">👥 Quản lý tài khoản</div>
+              <div class="search-row">
+                <input
+                  class="search-input"
+                  id="stuSearch"
+                  placeholder="🔍 Tìm theo tên, email..."
+                  aria-label="Tìm tài khoản theo tên hoặc email"
+                  oninput="filterStudents()"
+                />
+                <select
+                  class="search-input"
+                  id="stuFilter"
+                  aria-label="Lọc theo vai trò"
+                  style="flex: 0 0 160px"
+                  onchange="filterStudents()"
+                >
+                  <option value="">Tất cả vai trò</option>
+                  <option value="Student">Học viên</option>
+                  <option value="Teacher">Giảng viên</option>
+                  <option value="Admin">Admin</option>
+                </select>
+                <button class="btn btn-outline btn-sm" type="button" onclick="loadStudents()">Làm mới</button>
+                <button class="btn btn-red btn-sm" id="createStudentButton" type="button">Thêm tài khoản</button>
+              </div>
+              <div class="data-table-wrap">
+                <div style="overflow-x: auto">
+                  <table class="data-table" id="studentsTable">
+                    <thead>
+                      <tr>
+                        <th>#</th>
+                        <th class="sortable" onclick="sortStudentsBy('name')">
+                          Họ tên
+                          <span
+                            class="sort-icon"
+                            id="sort-icon-students-name"
+                          ></span>
+                        </th>
+                        <th class="sortable" onclick="sortStudentsBy('email')">
+                          Email
+                          <span
+                            class="sort-icon"
+                            id="sort-icon-students-email"
+                          ></span>
+                        </th>
+                        <th class="sortable" onclick="sortStudentsBy('role')">
+                          Vai trò
+                          <span
+                            class="sort-icon"
+                            id="sort-icon-students-role"
+                          ></span>
+                        </th>
+                        <th>Lớp</th>
+                        <th>Thao tác</th>
+                      </tr>
+                    </thead>
+                    <tbody id="studentRows">
+                      <tr>
+                        <td colspan="6" class="empty">
+                          <i class="fas fa-spinner fa-spin"></i>Đang tải...
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+                <div id="studentsPagination"></div>
+              </div>
+            </div>
+
+            <!-- ======= RESULTS ======= -->
+            <!-- DÙNG CHUNG với teacher/quan-ly-noi-dung.html — sửa ở đây thì nhớ sửa cả bên kia -->
+            <div class="panel" id="panel-results">
+              <div class="page-title">📋 Kết quả thi</div>
+              <div
+                class="card"
+                style="font-size: 0.82rem; color: var(--gray-600)"
+              >
+                <i class="fas fa-info-circle"></i>
+                Xem kết quả tổng hợp theo từng học viên chưa được hỗ trợ ở kiến
+                trúc microservices hiện tại (cần 1 endpoint tổng hợp riêng ở
+                quiz-service/progress-service, chưa xây dựng). Học viên có thể
+                tự xem kết quả của mình ở trang
+                <a href="../student/tien-do.html">Tiến độ</a> và
+                <a href="../student/xep-hang.html">Bảng xếp hạng</a>.
+              </div>
+            </div>
+
+            <!-- ======= KHÓA / LỚP (chỉ Admin) ======= -->
+            <div class="panel" id="panel-khoalop">
+              <div id="khoalop-view-khoa">
+                <div class="page-title">🎓 Quản lý Khóa</div>
+                <button class="btn btn-red btn-sm" onclick="openKhoaModal()">
+                  <i class="fas fa-plus"></i> Thêm Khóa
+                </button>
+                <div class="data-table-wrap" style="margin-top: 12px">
+                  <div style="overflow-x: auto">
+                    <table class="data-table" id="khoaTable">
+                      <thead>
+                        <tr>
+                          <th>Tên Khóa</th>
+                          <th>Số Lớp</th>
+                          <th>Thao tác</th>
+                        </tr>
+                      </thead>
+                      <tbody id="khoaRows">
+                        <tr>
+                          <td colspan="3" class="empty">
+                            <i class="fas fa-spinner fa-spin"></i>Đang tải...
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+
+              <div id="khoalop-view-lop" style="display: none">
+                <button
+                  class="btn btn-outline btn-sm"
+                  style="margin-bottom: 10px"
+                  onclick="showKhoaListView()"
+                >
+                  <i class="fas fa-arrow-left"></i> Danh sách Khóa
+                </button>
+                <div class="page-title" id="lopViewTitle">
+                  🎓 Lớp thuộc Khóa
+                </div>
+
+                <div
+                  class="overview-grid"
+                  style="
+                    grid-template-columns: repeat(3, 1fr);
+                    margin-bottom: 14px;
+                  "
+                >
+                  <div class="ov-card">
+                    <div
+                      class="ov-value"
+                      id="khoaStatTB"
+                      style="color: var(--red)"
+                    >
+                      —
+                    </div>
+                    <div class="ov-label">Điểm TB Thi thử (khóa)</div>
+                  </div>
+                  <div class="ov-card">
+                    <div
+                      class="ov-value"
+                      id="khoaStatLuyenTap"
+                      style="color: #2e7d32"
+                    >
+                      —
+                    </div>
+                    <div class="ov-label">Điểm TB Luyện tập (khóa)</div>
+                  </div>
+                  <div class="ov-card">
+                    <div
+                      class="ov-value"
+                      id="khoaStatHocVien"
+                      style="color: #1565c0"
+                    >
+                      —
+                    </div>
+                    <div class="ov-label">Tổng học viên</div>
+                  </div>
+                </div>
+
+                <button class="btn btn-red btn-sm" onclick="openLopModal()">
+                  <i class="fas fa-plus"></i> Thêm Lớp
+                </button>
+                <div class="data-table-wrap" style="margin-top: 12px">
+                  <div style="overflow-x: auto">
+                    <table class="data-table" id="lopTable">
+                      <thead>
+                        <tr>
+                          <th>STT</th>
+                          <th class="sortable" onclick="sortLopBy('ten')">
+                            Tên Lớp
+                            <span
+                              class="sort-icon"
+                              id="sort-icon-lop-ten"
+                            ></span>
+                          </th>
+                          <th>Khóa</th>
+                          <th class="sortable" onclick="sortLopBy('namHoc')">
+                            Năm học
+                            <span
+                              class="sort-icon"
+                              id="sort-icon-lop-namHoc"
+                            ></span>
+                          </th>
+                          <th class="sortable" onclick="sortLopBy('gvName')">
+                            GV chủ nhiệm
+                            <span
+                              class="sort-icon"
+                              id="sort-icon-lop-gvName"
+                            ></span>
+                          </th>
+                          <th class="sortable" onclick="sortLopBy('siSo')">
+                            Sĩ số
+                            <span
+                              class="sort-icon"
+                              id="sort-icon-lop-siSo"
+                            ></span>
+                          </th>
+                          <th class="sortable" onclick="sortLopBy('tbThiThu')">
+                            Điểm TB Thi thử
+                            <span
+                              class="sort-icon"
+                              id="sort-icon-lop-tbThiThu"
+                            ></span>
+                          </th>
+                          <th
+                            class="sortable"
+                            onclick="sortLopBy('tbLuyenTap')"
+                          >
+                            Điểm TB Luyện tập
+                            <span
+                              class="sort-icon"
+                              id="sort-icon-lop-tbLuyenTap"
+                            ></span>
+                          </th>
+                          <th>Thao tác</th>
+                        </tr>
+                      </thead>
+                      <tbody id="lopRows">
+                        <tr>
+                          <td colspan="9" class="empty">
+                            <i class="fas fa-spinner fa-spin"></i>Đang tải...
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+                <div id="lopPagination"></div>
+              </div>
+            </div>
+
+            <!-- ======= HỒ SƠ CÁ NHÂN — form sửa hồ sơ ngay trong trang, không điều hướng đi đâu
+            khác nữa (thay cho card "Mở trang Cài đặt riêng" cũ). DÙNG CHUNG với
+            teacher/quan-ly-noi-dung.html — sửa ở đây thì nhớ sửa cả bên kia. JS
+            (loadProfilePanel/saveProfileName/onProfileAvatarSelected) nằm trong admin-common.js
+            vì dùng chung thật (không phải Admin-only hay Teacher-only). ======= -->
+            <div class="panel" id="panel-profile">
+              <div class="page-title">👤 Hồ sơ cá nhân</div>
+              <div class="card" style="text-align: center; padding: 24px 20px">
+                <div
+                  style="
+                    position: relative;
+                    width: 88px;
+                    height: 88px;
+                    margin: 0 auto 12px;
+                  "
+                >
+                  <img
+                    id="profileAvatarImg"
+                    alt="Avatar"
+                    style="
+                      width: 88px;
+                      height: 88px;
+                      border-radius: 50%;
+                      object-fit: cover;
+                      display: none;
+                    "
+                  />
+                  <div
+                    id="profileAvatarPlaceholder"
+                    style="
+                      width: 88px;
+                      height: 88px;
+                      border-radius: 50%;
+                      background: linear-gradient(
+                        135deg,
+                        var(--red-dark),
+                        var(--red)
+                      );
+                      display: flex;
+                      align-items: center;
+                      justify-content: center;
+                      font-size: 2.2rem;
+                      color: white;
+                    "
+                  >
+                    <i class="fas fa-user"></i>
+                  </div>
+                  <button
+                    class="btn btn-outline btn-sm"
+                    onclick="
+                      document.getElementById('profileAvatarInput').click()
+                    "
+                    style="
+                      position: absolute;
+                      bottom: 0;
+                      right: 0;
+                      width: 30px;
+                      height: 30px;
+                      border-radius: 50%;
+                      padding: 0;
+                      background: white;
+                    "
+                    aria-label="Đổi avatar"
+                  >
+                    <i class="fas fa-camera" style="font-size: 0.75rem"></i>
+                  </button>
+                  <input
+                    type="file"
+                    id="profileAvatarInput"
+                    accept="image/png,image/jpeg,image/webp"
+                    style="display: none"
+                    onchange="onProfileAvatarSelected(this.files[0])"
+                  />
+                </div>
+                <div
+                  id="profileAvatarStatus"
+                  style="
+                    font-size: 0.72rem;
+                    min-height: 16px;
+                    margin-bottom: 8px;
+                  "
+                ></div>
+
+                <div class="form-group" style="text-align: left">
+                  <label class="form-label">Họ tên</label>
+                  <input class="form-input" id="profileNameInput" />
+                </div>
+                <!-- Việc 3.1 (2026-08-19) — chỉ hiện cho Teacher (Admin không có gì thêm), xem
+                     renderProfilePanel() trong admin-common.js. -->
+                <div class="form-group" id="profilePhoneGroup" style="text-align: left; display: none">
+                  <label class="form-label">Số điện thoại</label>
+                  <input class="form-input" id="profilePhoneInput" type="tel" placeholder="09xxxxxxxx" />
+                </div>
+                <div class="form-group" id="profileBoMonKhoaGroup" style="text-align: left; display: none">
+                  <label class="form-label">Bộ môn / Khoa</label>
+                  <input class="form-input" id="profileBoMonKhoaInput" type="text" placeholder="VD: Khoa Công nghệ thông tin" />
+                </div>
+                <button
+                  class="btn btn-red btn-full"
+                  id="profileSaveNameBtn"
+                  onclick="saveProfileName()"
+                >
+                  Lưu thay đổi
+                </button>
+                <div
+                  id="profileSaveMsg"
+                  style="font-size: 0.78rem; margin-top: 8px; display: none"
+                ></div>
+
+                <div
+                  style="
+                    text-align: left;
+                    margin-top: 20px;
+                    border-top: 1px solid var(--gray-100);
+                    padding-top: 14px;
+                  "
+                >
+                  <div
+                    style="
+                      display: flex;
+                      justify-content: space-between;
+                      padding: 6px 0;
+                    "
+                  >
+                    <span style="font-size: 0.78rem; color: var(--gray-500)"
+                      >Email</span
+                    >
+                    <span
+                      style="font-size: 0.82rem; font-weight: 600"
+                      id="profileEmailValue"
+                      >—</span
+                    >
+                  </div>
+                  <div
+                    style="
+                      display: flex;
+                      justify-content: space-between;
+                      padding: 6px 0;
+                    "
+                  >
+                    <span style="font-size: 0.78rem; color: var(--gray-500)"
+                      >Lớp / Khóa</span
+                    >
+                    <span
+                      style="font-size: 0.82rem; font-weight: 600"
+                      id="profileLopKhoaValue"
+                      >—</span
+                    >
+                  </div>
+                  <div
+                    style="
+                      display: flex;
+                      justify-content: space-between;
+                      align-items: center;
+                      padding: 6px 0;
+                    "
+                  >
+                    <span style="font-size: 0.78rem; color: var(--gray-500)"
+                      >Chức vụ</span
+                    >
+                    <span id="profileChucVuValue">—</span>
+                  </div>
+                </div>
+                <div
+                  style="
+                    font-size: 0.7rem;
+                    color: var(--gray-400);
+                    margin-top: 12px;
+                  "
+                >
+                  Email, Lớp/Khóa, Chức vụ chỉ đọc — liên hệ Admin hoặc giáo
+                  viên chủ nhiệm để thay đổi.
+                </div>
+              </div>
+            </div>
+
+            <!-- ======= SETTINGS (đầy đủ — chỉ Admin) ======= -->
+            <div class="panel" id="panel-settings">
+              <div class="page-title">⚙️ Cài đặt hệ thống</div>
+              <!-- DÙNG CHUNG với teacher/quan-ly-noi-dung.html — sửa ở đây thì nhớ sửa cả bên kia -->
+              <div class="card">
+                <div class="card-title">
+                  <i class="fas fa-key"></i>Phân quyền tài khoản
+                </div>
+                <div style="font-size: 0.82rem; color: var(--gray-600)">
+                  Đổi vai trò Học viên ⇄ Giảng viên/Admin thực hiện ở mục
+                  <strong>Học viên → Quản lý tài khoản</strong> (mỗi lần đổi đều
+                  được ghi lại bên dưới).
+                </div>
+              </div>
+              <div class="card">
+                <div class="card-title">
+                  <i class="fas fa-history"></i>Lịch sử đổi quyền
+                </div>
+                <div id="auditLogList" style="font-size: 0.78rem">
+                  <div class="empty">
+                    <i class="fas fa-spinner fa-spin"></i>Đang tải...
+                  </div>
+                </div>
+              </div>
+              <div class="card">
+                <div class="card-title">
+                  <i class="fas fa-sliders-h"></i>Cấu hình hệ thống
+                </div>
+                <div
+                  id="systemConfigList"
+                  style="font-size: 0.82rem; margin-bottom: 10px"
+                >
+                  <div class="empty">
+                    <i class="fas fa-spinner fa-spin"></i>Đang tải...
+                  </div>
+                </div>
+                <div
+                  style="
+                    display: flex;
+                    gap: 8px;
+                    flex-wrap: wrap;
+                    align-items: flex-end;
+                  "
+                >
+                  <div
+                    class="form-group"
+                    style="flex: 1; min-width: 140px; margin-bottom: 0"
+                  >
+                    <label class="form-label">Key</label
+                    ><input
+                      class="form-input"
+                      id="config-key"
+                      placeholder="VD: ai.model"
+                    />
+                  </div>
+                  <div
+                    class="form-group"
+                    style="flex: 2; min-width: 200px; margin-bottom: 0"
+                  >
+                    <label class="form-label">Value</label
+                    ><input
+                      class="form-input"
+                      id="config-value"
+                      placeholder="Giá trị"
+                    />
+                  </div>
+                  <button
+                    class="btn btn-red btn-sm"
+                    onclick="saveSystemConfigEntry()"
+                  >
+                    <i class="fas fa-save"></i> Lưu
+                  </button>
+                </div>
+              </div>
+              <div class="card">
+                <div class="card-title">
+                  <i class="fas fa-trash-alt" style="color: var(--red)"></i>Xóa
+                  dữ liệu
+                </div>
+                <div
+                  style="
+                    font-size: 0.72rem;
+                    color: var(--gray-500);
+                    margin-bottom: 8px;
+                  "
+                >
+                  Lưu ý: backend hiện vẫn cho phép cả Giảng viên gọi API xóa
+                  từng câu hỏi — đây chỉ là giới hạn ở giao diện. Nên xem xét
+                  siết RBAC backend về Admin-only cho thao tác xóa hàng loạt này
+                  trong 1 đợt sau.
+                </div>
+                <div style="display: flex; gap: 8px; flex-wrap: wrap">
+                  <button
+                    class="btn btn-outline btn-sm"
+                    onclick="clearQuestions()"
+                    style="color: var(--red); border-color: var(--red)"
+                  >
+                    <i class="fas fa-trash"></i> Xóa tất cả câu hỏi TN
+                  </button>
+                  <button
+                    class="btn btn-outline btn-sm"
+                    onclick="clearOralQuestions()"
+                    style="color: var(--red); border-color: var(--red)"
+                  >
+                    <i class="fas fa-trash"></i> Xóa câu hỏi vấn đáp
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <dialog class="modal-box account-create-dialog" id="createStudentDialog" aria-labelledby="createStudentTitle">
+      <div class="modal-header">
+        <h3 id="createStudentTitle">Thêm tài khoản học viên</h3>
+        <button class="modal-close" id="createStudentClose" type="button" aria-label="Đóng">×</button>
+      </div>
+      <form class="modal-body" id="createStudentForm">
+        <fieldset>
+          <div class="form-group">
+            <label for="createStudentName" class="form-label">Họ và tên</label>
+            <input id="createStudentName" name="name" class="form-input" autocomplete="name" maxlength="256" required autofocus>
+          </div>
+          <div class="form-group">
+            <label for="createStudentEmail" class="form-label">Email</label>
+            <input id="createStudentEmail" name="email" class="form-input" type="email" autocomplete="username" maxlength="256" required>
+          </div>
+          <div class="form-group">
+            <label for="createStudentPassword" class="form-label">Mật khẩu</label>
+            <input id="createStudentPassword" name="password" class="form-input" type="password" autocomplete="new-password"
+              minlength="8" maxlength="128" aria-describedby="createStudentPasswordHint" required>
+            <p id="createStudentPasswordHint">Ít nhất 8 ký tự.</p>
+          </div>
+          <button type="submit" class="btn btn-red btn-full">Tạo tài khoản</button>
+        </fieldset>
+        <p class="account-create-status" id="createStudentStatus" role="status"></p>
+      </form>
+    </dialog>
+
+    <!-- Modal Khóa (thêm/sửa) -->
+    <div class="modal" id="khoaModal" aria-hidden="true">
+      <div
+        class="modal-box"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="khoaModalTitle"
+      >
+        <div class="modal-header">
+          <h3 id="khoaModalTitle">
+            <i class="fas fa-graduation-cap"></i> Khóa
+          </h3>
+          <button
+            class="modal-close"
+            onclick="closeModal('khoaModal')"
+            aria-label="Đóng"
+          >
+            ×
+          </button>
+        </div>
+        <div class="modal-body">
+          <input type="hidden" id="khoaEditId" />
+          <div class="form-group">
+            <label class="form-label">Tên Khóa *</label>
+            <input class="form-input" id="khoaTenInput" placeholder="VD: K59" />
+          </div>
+          <button class="btn btn-red btn-full" onclick="saveKhoa()">
+            <i class="fas fa-save"></i> Lưu
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal Lớp (thêm/sửa) -->
+    <div class="modal" id="lopModal" aria-hidden="true">
+      <div
+        class="modal-box"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="lopModalTitle"
+      >
+        <div class="modal-header">
+          <h3 id="lopModalTitle"><i class="fas fa-users"></i> Lớp</h3>
+          <button
+            class="modal-close"
+            onclick="closeModal('lopModal')"
+            aria-label="Đóng"
+          >
+            ×
+          </button>
+        </div>
+        <div class="modal-body">
+          <input type="hidden" id="lopEditId" />
+          <div class="form-group">
+            <label class="form-label">Tên Lớp *</label>
+            <input
+              class="form-input"
+              id="lopTenInput"
+              placeholder="VD: CNTT1"
+            />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Năm học</label>
+            <input
+              class="form-input"
+              id="lopNamHocInput"
+              placeholder="VD: 2024-2025"
+            />
+          </div>
+          <button class="btn btn-red btn-full" onclick="saveLop()">
+            <i class="fas fa-save"></i> Lưu
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Việc 4.2 mục 3 (2026-08-19) — Modal "Xóa toàn bộ dữ liệu Lớp" (hủy diệt, Admin-only, KHÔNG
+    khôi phục). Flow bắt buộc: bấm "Chuẩn bị xóa" -> gọi prepareLopDeletion() (chỉ đọc + dựng
+    backup) -> tự động tải file backup về máy -> CHỈ SAU KHI tải xong mới cho gõ tên Lớp + tick
+    checkbox -> nút "Xóa vĩnh viễn" chỉ bật khi cả 2 điều kiện đó đúng. -->
+    <div class="modal" id="lopDestroyModal" aria-hidden="true">
+      <div
+        class="modal-box"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="lopDestroyModalTitle"
+        style="max-width: 560px"
+      >
+        <div class="modal-header">
+          <h3 id="lopDestroyModalTitle" style="color: var(--red)">
+            <i class="fas fa-radiation"></i> Xóa toàn bộ dữ liệu Lớp
+          </h3>
+          <button class="modal-close" onclick="closeLopDestroyModal()" aria-label="Đóng">×</button>
+        </div>
+        <div class="modal-body">
+          <input type="hidden" id="lopDestroyId" />
+          <div id="lopDestroyStep1">
+            <p>
+              Sắp xóa <strong id="lopDestroyTenPreview"></strong> — bước 1: đọc
+              số liệu thật và dựng file sao lưu (backup) TRƯỚC KHI xóa bất kỳ gì.
+            </p>
+            <button class="btn btn-red btn-full" onclick="prepareLopDestroy()" id="lopDestroyPrepareBtn">
+              <i class="fas fa-shield-alt"></i> Chuẩn bị xóa (dựng backup)
+            </button>
+          </div>
+
+          <div id="lopDestroyStep2" style="display: none">
+            <div style="background: #fff3f3; border: 1px solid var(--red); border-radius: 8px; padding: 12px; margin-bottom: 12px; font-size: 0.85rem">
+              <div style="font-weight: 700; color: var(--red); margin-bottom: 6px">Sẽ xóa vĩnh viễn:</div>
+              <ul id="lopDestroyCountsList" style="margin: 0; padding-left: 18px; line-height: 1.7"></ul>
+              <div style="margin-top: 8px; font-weight: 700; color: var(--red)">KHÔNG THỂ KHÔI PHỤC.</div>
+            </div>
+
+            <div id="lopDestroyDownloadNote" style="font-size: 0.82rem; color: #2e7d32; margin-bottom: 12px">
+              <i class="fas fa-check-circle"></i> File sao lưu đã được tải về máy bạn. Hãy giữ file này lại.
+            </div>
+
+            <div style="background: #fff3f3; border: 1px solid var(--red); border-radius: 8px; padding: 12px; margin-bottom: 12px; font-size: 0.82rem; color: var(--red); font-weight: 600">
+              Hành động này xóa VĨNH VIỄN <span id="lopDestroyStudentsCount">0</span> tài khoản học
+              viên và toàn bộ dữ liệu học tập liên quan, KHÔNG khôi phục được.
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">
+                Gõ chính xác tên Lớp (<strong id="lopDestroyTenConfirmLabel"></strong>) để xác nhận
+              </label>
+              <input class="form-input" id="lopDestroyTenInput" oninput="onLopDestroyGuardChange()" />
+            </div>
+
+            <label style="display: flex; align-items: flex-start; gap: 8px; font-size: 0.82rem; margin-bottom: 14px; cursor: pointer">
+              <input type="checkbox" id="lopDestroyAcceptCheckbox" onchange="onLopDestroyGuardChange()" style="margin-top: 3px" />
+              <span>Tôi hiểu và chấp nhận hành động này là vĩnh viễn, không thể khôi phục.</span>
+            </label>
+
+            <button class="btn btn-red btn-full" id="lopDestroyExecuteBtn" disabled onclick="executeLopDestroy()">
+              <i class="fas fa-radiation"></i> Xóa vĩnh viễn
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal chi tiết Lớp: GV chủ nhiệm + danh sách học viên + thêm học viên -->
+    <div class="modal" id="lopDetailModal" aria-hidden="true">
+      <div
+        class="modal-box"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="lopDetailModalTitle"
+        style="max-width: 820px"
+      >
+        <div class="modal-header">
+          <h3 id="lopDetailModalTitle">
+            <i class="fas fa-users"></i> Chi tiết Lớp
+          </h3>
+          <button
+            class="modal-close"
+            onclick="backToKhoaLopListFromModal()"
+            aria-label="Đóng"
+          >
+            ×
+          </button>
+        </div>
+        <div class="modal-body">
+          <div class="form-group">
+            <label class="form-label">Giáo viên chủ nhiệm</label>
+            <select
+              class="form-input"
+              id="lopDetailGiaoVien"
+              onchange="changeGiaoVien()"
+            >
+              <option value="">— Chưa gán —</option>
+            </select>
+          </div>
+
+          <div
+            style="
+              font-size: 0.7rem;
+              font-weight: 700;
+              letter-spacing: 0.8px;
+              color: var(--gray-400);
+              text-transform: uppercase;
+              margin: 14px 0 8px;
+              display: flex;
+              align-items: center;
+              justify-content: space-between;
+              gap: 10px;
+            "
+          >
+            <span>Học viên trong lớp</span>
+            <input
+              class="form-input"
+              id="lopDetailSearch"
+              placeholder="Tìm theo tên..."
+              style="
+                text-transform: none;
+                font-weight: 400;
+                font-size: 0.78rem;
+                max-width: 200px;
+                padding: 4px 8px;
+              "
+              oninput="renderLopDetailStudents()"
+            />
+          </div>
+          <div style="max-height: 320px; overflow-y: auto">
+            <table class="data-table" style="font-size: 0.75rem">
+              <thead>
+                <tr>
+                  <th>STT</th>
+                  <th class="sortable" onclick="sortLopDetailBy('hoTen')">
+                    Họ tên
+                  </th>
+                  <th>Cấp bậc</th>
+                  <th>Chức vụ</th>
+                  <th class="sortable" onclick="sortLopDetailBy('diemThiThu')">
+                    Thi thử
+                  </th>
+                  <th
+                    class="sortable"
+                    onclick="sortLopDetailBy('diemLuyenTap')"
+                  >
+                    Luyện tập
+                  </th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="lopDetailStudentRows">
+                <tr>
+                  <td colspan="7" class="empty">
+                    <i class="fas fa-spinner fa-spin"></i>Đang tải...
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div
+            style="
+              font-size: 0.7rem;
+              font-weight: 700;
+              letter-spacing: 0.8px;
+              color: var(--gray-400);
+              text-transform: uppercase;
+              margin: 14px 0 8px;
+            "
+          >
+            Thêm học viên vào lớp
+          </div>
+          <div style="display: flex; gap: 8px">
+            <select
+              class="form-input"
+              id="lopDetailAddStudentSelect"
+              style="flex: 1"
+            >
+              <option value="">— Chọn học viên —</option>
+            </select>
+            <button class="btn btn-red btn-sm" onclick="addStudentToLop()">
+              Thêm
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <!-- ?v= bump mỗi lần sửa admin-common.js — xem giải thích ở teacher/quan-ly-noi-dung.html -->
+    <script src="../js/shared/admin-common.js?v=20260820d"></script>
+    <script>
+      let me = null; // { id, email, name, role, ... } — session user
+      let allStudents = [];
+
+      async function init() {
+        if (!requireAuth()) return;
+        const session = getSession();
+        me = session.user;
+
+        if (me.role !== "Admin") {
+          if (me.role === "Teacher") {
+            window.location = "../teacher/quan-ly-noi-dung.html";
+          } else {
+            alert(
+              "⚠️ Bạn không có quyền truy cập trang này!\nChỉ Admin mới được vào đây.",
+            );
+            window.location = "../index.html";
+          }
+          return;
+        }
+        document.getElementById("adminName").textContent = `${me.name} · Admin`;
+        initializeStudentRegistration();
+        updateBreadcrumb("overview");
+
+        loadAdminDashboard();
+        loadStudents();
+        loadAuditLog();
+        loadSystemConfig();
+        loadKhoaList();
+      }
+
+      // ============================================================
+      // BREADCRUMB (VIỆC 2 mục 1) — gọi từ showPanel() (admin-common.js, guard typeof) mỗi khi đổi
+      // panel, và từ viewKhoaLop()/showKhoaListView()/openLopDetail() để thêm cấp Khóa/Lớp cụ thể
+      // (VD: Trang chủ / Khóa-Lớp / K59 / CNTT2).
+      // ============================================================
+      const BREADCRUMB_LABELS = {
+        overview: "Dashboard",
+        questions: "Câu hỏi TN",
+        oral: "Câu hỏi VĐ",
+        import: "Import dữ liệu",
+        materials: "Tài liệu bài giảng",
+        students: "Danh sách HV",
+        results: "Kết quả thi",
+        khoalop: "Khóa/Lớp",
+        settings: "Cài đặt",
+      };
+
+      function renderBreadcrumbSegments(segments) {
+        const el = document.getElementById("breadcrumb");
+        if (!el) return;
+        el.innerHTML = segments
+          .map((seg, i) => {
+            const sep = i > 0 ? '<span class="breadcrumb-sep">/</span>' : "";
+            const body = seg.onclick
+              ? `<span class="breadcrumb-link" onclick="${seg.onclick}">${seg.text}</span>`
+              : `<span class="breadcrumb-current">${seg.text}</span>`;
+            return sep + body;
+          })
+          .join(" ");
+      }
+
+      // Sidebar collapse trên màn nhỏ (VIỆC 2 phần cuối). Đóng lại tự động khi chọn 1 mục — xem
+      // hook "sidebarNav?.classList.remove('expanded')" ở showPanel() trong admin-common.js (guard
+      // optional-chaining, không ảnh hưởng Teacher vì Teacher không có #sidebarNav).
+      function toggleSidebar() {
+        document.getElementById("sidebarNav").classList.toggle("expanded");
+        document.getElementById("sidebarToggle").classList.toggle("expanded");
+      }
+
+      function updateBreadcrumb(panelName) {
+        if (panelName === "overview") {
+          renderBreadcrumbSegments([{ text: "Trang chủ" }]);
+          return;
+        }
+        const label = BREADCRUMB_LABELS[panelName] || panelName;
+        renderBreadcrumbSegments([
+          { text: "Trang chủ", onclick: "showPanel('overview')" },
+          { text: label },
+        ]);
+      }
+
+      // khoaTen/lopTen omit = chỉ hiện tới cấp đó. Dùng lại cho cả lúc mở VÀ đóng modal chi tiết Lớp.
+      function updateBreadcrumbForKhoaLop(khoaTen, lopTen) {
+        const segments = [
+          { text: "Trang chủ", onclick: "showPanel('overview')" },
+          {
+            text: "Khóa/Lớp",
+            onclick: khoaTen ? "showKhoaListView()" : undefined,
+          },
+        ];
+        if (khoaTen)
+          segments.push({
+            text: khoaTen,
+            onclick: lopTen ? "backToKhoaLopListFromModal()" : undefined,
+          });
+        if (lopTen) segments.push({ text: lopTen });
+        renderBreadcrumbSegments(segments);
+      }
+
+      // Modal chi tiết Lớp (CNTT2) đóng lại — quay về đúng cấp Khóa (K59) đang xem, không reset về
+      // đầu breadcrumb. Gọi từ nút × của lopDetailModal thay vì chỉ closeModal() trơn.
+      function backToKhoaLopListFromModal() {
+        closeModal("lopDetailModal");
+        updateBreadcrumbForKhoaLop(currentLopDetailKhoaTen || currentKhoaTen);
+      }
+
+      // paginateAndSort/renderPaginationControls/updateSortIcons chuyển sang admin-common.js
+      // (Việc 4.3, 2026-08-20) để Teacher dùng lại được — hành vi giữ nguyên, chỉ đổi vị trí.
+
+      // ============================================================
+      // EMPTY / LOADING / ERROR STATE (VIỆC 2 phần cuối) — 1 pattern nhất quán cho mọi bảng/danh
+      // sách trong trang: icon lớn (dùng lại CSS .empty i sẵn có ở misc.css, không cần thêm CSS
+      // mới) + thông báo rõ ràng, thay vì chỉ chữ "Đang tải..."/"Lỗi: ..." trần trụi.
+      // ============================================================
+      const STATE_ICON = {
+        loading: "fa-spinner fa-spin",
+        empty: "fa-inbox",
+        error: "fa-exclamation-triangle",
+      };
+      function stateHtml(type, message) {
+        const cls = type === "error" ? "empty state-error" : "empty";
+        return `<div class="${cls}"><i class="fas ${STATE_ICON[type]}"></i>${message}</div>`;
+      }
+      function stateRow(colspan, type, message) {
+        const cls = type === "error" ? "empty state-error" : "empty";
+        return `<tr><td colspan="${colspan}" class="${cls}"><i class="fas ${STATE_ICON[type]}"></i>${message}</td></tr>`;
+      }
+
+      // ============================================================
+      // DASHBOARD (Admin only — không dùng chung loadOverview() của
+      // admin-common.js nữa, vì UI đã tách hẳn khỏi Teacher)
+      // ============================================================
+      let rolePieChart = null;
+      let chapterBarChart = null;
+
+      async function loadAdminDashboard() {
+        try {
+          const stats = await adminStatsOverview();
+          document.getElementById("adm-ov-students").textContent =
+            stats.totalStudents;
+          document.getElementById("adm-ov-teachers").textContent =
+            stats.totalTeachers;
+          document.getElementById("adm-ov-admins").textContent =
+            stats.totalAdmins;
+          document.getElementById("adm-ov-questions").textContent =
+            stats.totalQuestions;
+          document.getElementById("adm-ov-oral").textContent =
+            stats.totalOralQuestions;
+          document.getElementById("adm-ov-materials").textContent =
+            stats.totalMaterials;
+          document.getElementById("ov-note").textContent = "";
+          drawRolePieChart(
+            stats.totalStudents,
+            stats.totalTeachers,
+            stats.totalAdmins,
+          );
+        } catch (err) {
+          document.getElementById("ov-note").textContent =
+            "Không tải được thống kê hệ thống: " + err.message;
+        }
+        loadChapterBarChart();
+        loadTeacherOverviewTable();
+      }
+
+      function drawRolePieChart(students, teachers, admins) {
+        if (rolePieChart) rolePieChart.destroy();
+        rolePieChart = new Chart(document.getElementById("adm-role-pie"), {
+          type: "pie",
+          data: {
+            labels: ["Học viên", "Giáo viên", "Quản trị viên"],
+            datasets: [
+              {
+                data: [students, teachers, admins],
+                backgroundColor: ["#1565c0", "#e65100", "#c62828"],
+                borderWidth: 0,
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { position: "bottom", labels: { font: { size: 11 } } },
+            },
+          },
+        });
+      }
+
+      // Việc 7 (2026-08-16) — phân bố nội dung theo Chương, KHÔNG liên quan tới giáo viên nào tạo
+      // (thuần túy nội dung), nên khác hẳn "so sánh hiệu suất GV" đã cố ý bỏ qua.
+      async function loadChapterBarChart() {
+        let counts;
+        try {
+          counts = await adminStatsQuestionsByChapter();
+        } catch {
+          return; // Không chặn cả dashboard nếu riêng biểu đồ này lỗi — các phần khác vẫn dùng được.
+        }
+        const top = counts.slice(0, 10); // top 10 chương nhiều câu nhất, tránh trục X quá dài
+        if (chapterBarChart) chapterBarChart.destroy();
+        chapterBarChart = new Chart(
+          document.getElementById("adm-chapter-bar"),
+          {
+            type: "bar",
+            data: {
+              labels: top.map((c) => c.chapter),
+              datasets: [
+                {
+                  label: "Số câu hỏi",
+                  data: top.map((c) => c.count),
+                  backgroundColor: "#2e7d32",
+                  borderRadius: 4,
+                },
+              ],
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              indexAxis: "y",
+              plugins: { legend: { display: false } },
+              scales: { x: { beginAtZero: true, ticks: { precision: 0 } } },
+            },
+          },
+        );
+      }
+
+      // Việc 7 — "Theo dõi Giáo viên": bảng thông tin thuần túy, sắp theo TÊN (đúng thứ tự backend
+      // trả về) — KHÔNG sắp theo điểm/hiệu suất, KHÔNG có biểu đồ so sánh giữa các giáo viên (quyết
+      // định nghiệp vụ nhạy cảm, cố ý dừng lại chờ duyệt riêng — xem báo cáo Việc 7).
+      async function loadTeacherOverviewTable() {
+        const tbody = document.getElementById("adm-teacher-rows");
+        try {
+          const teachers = await adminStatsTeachers();
+          if (!teachers.length) {
+            tbody.innerHTML = stateRow(
+              7,
+              "empty",
+              "Chưa có giáo viên nào trong hệ thống",
+            );
+            return;
+          }
+          const fmtScore = (v) =>
+            v === null || v === undefined ? "—" : Number(v).toFixed(2);
+          tbody.innerHTML = teachers
+            .map(
+              (
+                t,
+              ) => `<tr style="cursor:pointer;" onclick="toggleTeacherLopQuality('${t.teacherId}')" title="Bấm để xem chi tiết từng Lớp">
+            <td style="font-weight:600;"><i class="fas fa-chevron-right" id="teacherLopChevron-${t.teacherId}" style="font-size:0.7rem;margin-right:6px;color:var(--gray-400);"></i>${t.name}</td>
+            <td>${t.lopCount}</td>
+            <td>${t.totalStudents}</td>
+            <td>${fmtScore(t.avgExamScore)}</td>
+            <td>${fmtScore(t.avgPracticeScore)}</td>
+            <td>${t.questionCount}</td>
+            <td>${t.materialCount}</td>
+          </tr>
+          <tr id="teacherLopDetailRow-${t.teacherId}" style="display:none;">
+            <td colspan="7" style="background:var(--gray-50);padding:10px 16px;">
+              <div id="teacherLopDetail-${t.teacherId}"></div>
+            </td>
+          </tr>`,
+            )
+            .join("");
+        } catch (err) {
+          tbody.innerHTML = stateRow(
+            7,
+            "error",
+            `Lỗi tải dữ liệu giáo viên: ${err.message}`,
+          );
+        }
+      }
+
+      // Việc D (2026-08-16) — mở rộng 1 dòng giáo viên để xem chi tiết TỪNG Lớp (khác dòng tổng
+      // hợp ở trên, vốn gộp mọi Lớp thành 1 con số — không thấy được Lớp nào đang yếu). Lazy-load
+      // lúc mở, cùng khuôn mẫu toggleExamSetDetail() ở panel "Bộ đề đã tạo" bên Teacher.
+      async function toggleTeacherLopQuality(teacherId) {
+        const row = document.getElementById(`teacherLopDetailRow-${teacherId}`);
+        const chevron = document.getElementById(
+          `teacherLopChevron-${teacherId}`,
+        );
+        const container = document.getElementById(
+          `teacherLopDetail-${teacherId}`,
+        );
+        const isOpen = row.style.display !== "none";
+
+        if (isOpen) {
+          row.style.display = "none";
+          chevron.className = "fas fa-chevron-right";
+          return;
+        }
+
+        row.style.display = "table-row";
+        chevron.className = "fas fa-chevron-down";
+        if (container.dataset.loaded === "1") return;
+
+        container.innerHTML =
+          '<div style="text-align:center;padding:8px;color:var(--gray-400);"><i class="fas fa-spinner fa-spin"></i></div>';
+        try {
+          const lops = await adminStatsTeacherLopQuality(teacherId);
+          const fmtScore = (v) =>
+            v === null || v === undefined ? "—" : Number(v).toFixed(2);
+          container.innerHTML = lops.length
+            ? `<table class="data-table" style="margin:0;">
+                <thead><tr><th>Lớp</th><th>Học viên</th><th>Điểm TB Thi thử</th><th>Điểm TB Luyện tập</th><th></th></tr></thead>
+                <tbody>
+                  ${lops
+                    .map(
+                      (l) => `<tr style="cursor:pointer;" onclick="openLopDetail('${l.lopId}')" title="Bấm để xem đầy đủ danh sách học viên">
+                    <td style="font-weight:600;">${l.lopTen}</td>
+                    <td>${l.studentCount}</td>
+                    <td>${fmtScore(l.avgExamScore)}</td>
+                    <td>${fmtScore(l.avgPracticeScore)}</td>
+                    <td><i class="fas fa-chevron-right" style="color:var(--gray-400);"></i></td>
+                  </tr>`,
+                    )
+                    .join("")}
+                </tbody>
+              </table>`
+            : '<div style="font-size:0.78rem;color:var(--gray-400);">Giáo viên này chưa chủ nhiệm Lớp nào.</div>';
+          container.dataset.loaded = "1";
+        } catch (err) {
+          container.innerHTML = `<div style="color:#c62828;font-size:0.8rem;">Lỗi tải chi tiết Lớp: ${err.message}</div>`;
+        }
+      }
+
+      // ============================================================
+      // STUDENTS / ACCOUNT MANAGEMENT (Admin only)
+      // ============================================================
+      let studentListRequest = 0;
+      let studentRenderRequest = 0;
+
+      function initializeStudentRegistration() {
+        const dialog = document.getElementById("createStudentDialog");
+        const form = document.getElementById("createStudentForm");
+        const status = document.getElementById("createStudentStatus");
+        const close = document.getElementById("createStudentClose");
+        const fields = form.querySelector("fieldset");
+        document.getElementById("createStudentButton").addEventListener("click", () => dialog.showModal());
+        close.addEventListener("click", () => dialog.close());
+        dialog.addEventListener("cancel", (event) => {
+          if (fields.disabled) event.preventDefault();
+        });
+        dialog.addEventListener("close", () => {
+          form.reset();
+          status.textContent = "";
+        });
+        form.addEventListener("submit", async (event) => {
+          event.preventDefault();
+          if (fields.disabled) return;
+          const data = new FormData(form);
+          const name = data.get("name").trim();
+          if (!name) {
+            status.textContent = "Hãy nhập họ và tên.";
+            form.elements.namedItem("name").focus();
+            return;
+          }
+          fields.disabled = close.disabled = true;
+          status.textContent = "Đang tạo tài khoản…";
+          try {
+            const { user } = await requestStudentRegistration({
+              name, email: data.get("email").trim(), password: data.get("password"),
+            });
+            studentListRequest++;
+            allStudents = [user, ...allStudents.filter((account) => account.id !== user.id)];
+            document.getElementById("stuSearch").value = user.email;
+            document.getElementById("stuFilter").value = "";
+            filterStudents();
+            dialog.close();
+            showToast("Đã tạo tài khoản học viên.", "success");
+            loadStudents();
+          } catch (error) {
+            status.textContent = error.message;
+          } finally {
+            fields.disabled = close.disabled = false;
+          }
+        });
+      }
+
+      async function loadStudents() {
+        const request = ++studentListRequest;
+        try {
+          const users = await adminListUsers();
+          if (request !== studentListRequest) return;
+          allStudents = users;
+        } catch (err) {
+          if (request !== studentListRequest) return;
+          if (allStudents.length) {
+            showToast(`Chưa làm mới được danh sách. ${err.message}`, "error");
+            return;
+          }
+          document.getElementById("studentRows").innerHTML = stateRow(
+            6,
+            "error",
+            `Lỗi: ${escapeHtml(err.message)}`,
+          );
+          return;
+        }
+        filterStudents();
+      }
+
+      let studentsFilteredList = [];
+      let studentsTableState = {
+        page: 1,
+        pageSize: 10,
+        sortKey: null,
+        sortDir: "asc",
+      };
+
+      async function renderStudents(list) {
+        const request = ++studentRenderRequest;
+        studentsFilteredList = list;
+        const tbody = document.getElementById("studentRows");
+        if (!list.length) {
+          tbody.innerHTML = stateRow(6, "empty", "Không có tài khoản nào khớp");
+          document.getElementById("studentsPagination").innerHTML = "";
+          updateSortIcons("students", studentsTableState, [
+            "name",
+            "email",
+            "role",
+          ]);
+          return;
+        }
+        const { pageItems, totalPages } = paginateAndSort(
+          studentsTableState,
+          list,
+        );
+        const roleLabel = {
+          Student: "Học viên",
+          Teacher: "Giảng viên",
+          Admin: "Admin",
+        };
+        const startIndex =
+          (studentsTableState.page - 1) * studentsTableState.pageSize;
+        // resolveLopKhoaLabel() đã có sẵn (dùng chung với Hồ sơ cá nhân) — gọi song song cho từng
+        // dòng trên trang hiện tại (Việc 2, 2026-08-16), không viết lại logic tra cứu Lớp/Khóa.
+        const lopLabels = await Promise.all(
+          pageItems.map((s) => resolveLopKhoaLabel(s.lopId)),
+        );
+        if (request !== studentRenderRequest) return;
+        tbody.innerHTML = pageItems
+          .map(
+            (s, i) => `
+    <tr>
+      <td style="color:var(--gray-400);font-size:0.75rem;">${startIndex + i + 1}</td>
+      <td><div style="font-weight:600;">${escapeHtml(s.name || "—")}</div></td>
+      <td style="font-size:0.75rem;color:var(--gray-500);">${escapeHtml(s.email || "—")}</td>
+      <td><span class="role-badge ${s.role.toLowerCase()}">${roleLabel[s.role] || s.role}</span></td>
+      <td style="font-size:0.75rem;color:var(--gray-500);">${escapeHtml(lopLabels[i])}</td>
+      <td>
+        ${
+          s.id === me.id
+            ? '<span style="font-size:0.7rem;color:var(--gray-400);">Bạn</span>'
+            : `<select class="form-input" style="font-size:0.75rem;padding:4px 6px;" onchange="changeUserRole('${s.id}', this.value)">
+          <option value="">Đổi vai trò...</option>
+          <option value="Student" ${s.role === "Student" ? "selected disabled" : ""}>Học viên</option>
+          <option value="Teacher" ${s.role === "Teacher" ? "selected disabled" : ""}>Giảng viên</option>
+          <option value="Admin" ${s.role === "Admin" ? "selected disabled" : ""}>Admin</option>
+        </select>`
+        }
+      </td>
+    </tr>`,
+          )
+          .join("");
+        renderPaginationControls(
+          "studentsPagination",
+          studentsTableState,
+          totalPages,
+          "changeStudentsPage",
+        );
+        updateSortIcons("students", studentsTableState, [
+          "name",
+          "email",
+          "role",
+        ]);
+      }
+
+      function changeStudentsPage(page) {
+        studentsTableState.page = page;
+        renderStudents(studentsFilteredList);
+      }
+
+      function sortStudentsBy(key) {
+        if (studentsTableState.sortKey === key) {
+          studentsTableState.sortDir =
+            studentsTableState.sortDir === "asc" ? "desc" : "asc";
+        } else {
+          studentsTableState.sortKey = key;
+          studentsTableState.sortDir = "asc";
+        }
+        studentsTableState.page = 1;
+        renderStudents(studentsFilteredList);
+      }
+
+      function filterStudents() {
+        const q = document.getElementById("stuSearch").value.toLowerCase();
+        const r = document.getElementById("stuFilter").value;
+        const filtered = allStudents.filter(
+          (s) =>
+            (!q ||
+              (s.name || "").toLowerCase().includes(q) ||
+              (s.email || "").toLowerCase().includes(q)) &&
+            (!r || s.role === r),
+        );
+        studentsTableState.page = 1;
+        renderStudents(filtered);
+      }
+
+      async function changeUserRole(userId, role) {
+        if (!role) return;
+        if (!confirm(`Đổi vai trò tài khoản này thành "${role}"?`)) {
+          loadStudents();
+          return;
+        }
+        try {
+          await adminChangeRole(userId, role);
+          showToast("Đã cập nhật vai trò!", "success");
+          loadStudents();
+          loadAuditLog();
+        } catch (err) {
+          showToast("Lỗi: " + err.message, "error");
+          loadStudents();
+        }
+      }
+
+      async function loadAuditLog() {
+        const el = document.getElementById("auditLogList");
+        if (!el) return;
+        try {
+          const log = await adminAuditLog(30);
+          if (!log.length) {
+            el.innerHTML = stateHtml("empty", "Chưa có thay đổi nào");
+            return;
+          }
+          el.innerHTML = log
+            .map(
+              (a) =>
+                `<div style="padding:6px 0;border-bottom:1px solid var(--gray-100);">
+          ${formatDate(a.changedAtUtc)} — ${a.oldRole} → <strong>${a.newRole}</strong>
+        </div>`,
+            )
+            .join("");
+        } catch (err) {
+          el.innerHTML = stateHtml("error", `Lỗi: ${err.message}`);
+        }
+      }
+
+      async function loadSystemConfig() {
+        const el = document.getElementById("systemConfigList");
+        if (!el) return;
+        try {
+          const configs = await adminGetConfig();
+          if (!configs.length) {
+            el.innerHTML = stateHtml("empty", "Chưa có cấu hình nào");
+            return;
+          }
+          el.innerHTML = configs
+            .map(
+              (c) =>
+                `<div style="padding:6px 0;border-bottom:1px solid var(--gray-100); display:flex; justify-content:space-between; gap:8px;">
+          <span><strong>${c.key}</strong> = ${c.value}</span>
+          <span style="color:var(--gray-500); white-space:nowrap;">${formatDate(c.updatedAtUtc)}</span>
+        </div>`,
+            )
+            .join("");
+        } catch (err) {
+          el.innerHTML = stateHtml("error", `Lỗi: ${err.message}`);
+        }
+      }
+
+      async function saveSystemConfigEntry() {
+        const key = document.getElementById("config-key").value.trim();
+        const value = document.getElementById("config-value").value.trim();
+        if (!key || !value) {
+          showToast("Cần nhập cả key và value", "error");
+          return;
+        }
+        try {
+          await adminSetConfig(key, value);
+          document.getElementById("config-key").value = "";
+          document.getElementById("config-value").value = "";
+          showToast("Đã lưu cấu hình", "success");
+          loadSystemConfig();
+        } catch (err) {
+          showToast("Lỗi: " + err.message, "error");
+        }
+      }
+
+      // ============================================================
+      // BULK DELETE (Admin only ở giao diện — nằm trong panel-settings/Cài đặt).
+      // VIỆC 3 (2026-08-14): panel Câu hỏi TN/VĐ đã bị xóa khỏi Admin (thuộc phạm vi Teacher) nên
+      // 2 hàm này KHÔNG còn được dùng chung allQuestions/allOralQ (biến đó chỉ được nạp bởi
+      // loadQuestions()/loadOralQuestions(), giờ Admin không gọi 2 hàm đó nữa) — tự fetch danh
+      // sách mới nhất trực tiếp, và KHÔNG gọi loadQuestions()/loadOralQuestions() sau khi xóa vì
+      // #qChapter/#qCount/#questionsList/#oralList không còn tồn tại trên trang Admin nữa (gọi vào
+      // sẽ lỗi "Cannot set properties of null", đúng dạng lỗi cache đã gặp trước đây).
+      // ============================================================
+      async function clearQuestions() {
+        if (!confirm("⚠️ Xóa TẤT CẢ câu hỏi trắc nghiệm? Không thể hoàn tác!"))
+          return;
+        const list = await listQuestionsBank();
+        await Promise.allSettled(list.map((q) => deleteQuestion(q.id)));
+        showToast("Đã xóa tất cả câu hỏi TN", "success");
+      }
+
+      async function clearOralQuestions() {
+        if (!confirm("⚠️ Xóa TẤT CẢ câu hỏi vấn đáp?")) return;
+        const list = await listOralQuestionsBank();
+        const results = await Promise.allSettled(
+          list.map((q) => deleteOralQuestion(q.id)),
+        );
+        const failed = results.filter((r) => r.status === "rejected").length;
+        const deleted = results.length - failed;
+        if (failed > 0) {
+          showToast(
+            `Đã xóa ${deleted}/${results.length} câu hỏi — ${failed} câu đã có học viên trả lời nên không thể xóa.`,
+            "error",
+          );
+        } else {
+          showToast("Đã xóa câu hỏi vấn đáp", "success");
+        }
+      }
+
+      // ============================================================
+      // KHÓA / LỚP (Admin only — Bước D)
+      // ============================================================
+      let khoaList = [];
+      let currentKhoaId = null;
+      let currentKhoaTen = "";
+      let currentLopList = [];
+      let currentLopDetailId = null;
+
+      async function loadKhoaList() {
+        try {
+          khoaList = await authListKhoa();
+        } catch (err) {
+          document.getElementById("khoaRows").innerHTML = stateRow(
+            3,
+            "error",
+            `Lỗi: ${err.message}`,
+          );
+          return;
+        }
+        renderKhoaTable();
+      }
+
+      async function renderKhoaTable() {
+        const tbody = document.getElementById("khoaRows");
+        if (!khoaList.length) {
+          tbody.innerHTML = stateRow(
+            3,
+            "empty",
+            'Chưa có Khóa nào — bấm "Thêm Khóa" để tạo mới',
+          );
+          return;
+        }
+        // Đếm số Lớp mỗi Khóa — số Khóa thực tế nhỏ nên chấp nhận N lời gọi song song.
+        const counts = await Promise.all(
+          khoaList.map((k) =>
+            authListLop(k.id)
+              .then((l) => l.length)
+              .catch(() => "—"),
+          ),
+        );
+        tbody.innerHTML = khoaList
+          .map(
+            (k, i) => `
+      <tr>
+        <td style="font-weight: 600">${k.ten}</td>
+        <td>${counts[i]}</td>
+        <td>
+          <button class="btn btn-outline btn-sm" onclick="viewKhoaLop('${k.id}')">Xem Lớp</button>
+          <button class="btn btn-outline btn-sm" onclick="openKhoaModal('${k.id}')">Sửa</button>
+          <button class="btn btn-outline btn-sm" style="color: var(--red)" onclick="deleteKhoa('${k.id}')">Xóa</button>
+        </td>
+      </tr>`,
+          )
+          .join("");
+      }
+
+      function viewKhoaLop(khoaId) {
+        const k = khoaList.find((x) => x.id === khoaId);
+        currentKhoaId = khoaId;
+        currentKhoaTen = k ? k.ten : "";
+        document.getElementById("lopViewTitle").textContent =
+          `🎓 Lớp thuộc Khóa ${currentKhoaTen}`;
+        document.getElementById("khoalop-view-khoa").style.display = "none";
+        document.getElementById("khoalop-view-lop").style.display = "block";
+        updateBreadcrumbForKhoaLop(currentKhoaTen);
+        lopTableState = {
+          page: 1,
+          pageSize: 10,
+          sortKey: null,
+          sortDir: "asc",
+        };
+        loadLopList();
+      }
+
+      function showKhoaListView() {
+        document.getElementById("khoalop-view-lop").style.display = "none";
+        document.getElementById("khoalop-view-khoa").style.display = "block";
+        currentKhoaId = null;
+        updateBreadcrumb("khoalop");
+        loadKhoaList();
+      }
+
+      async function loadLopList() {
+        try {
+          currentLopList = await authListLop(currentKhoaId);
+        } catch (err) {
+          document.getElementById("lopRows").innerHTML = stateRow(
+            6,
+            "error",
+            `Lỗi: ${err.message}`,
+          );
+          return;
+        }
+        renderLopTable();
+        loadKhoaStats();
+      }
+
+      async function loadKhoaStats() {
+        try {
+          const stats = await adminStatsKhoa(currentKhoaId);
+          document.getElementById("khoaStatTB").textContent =
+            stats.diemTBThiThu != null ? stats.diemTBThiThu.toFixed(2) : "—";
+          document.getElementById("khoaStatLuyenTap").textContent =
+            stats.diemTBLuyenTap != null
+              ? stats.diemTBLuyenTap.toFixed(2)
+              : "—";
+          document.getElementById("khoaStatHocVien").textContent =
+            stats.tongHocVien;
+        } catch (err) {
+          showToast("Không tải được thống kê Khóa: " + err.message, "error");
+        }
+      }
+
+      let lopTableRows = [];
+      let lopTableState = {
+        page: 1,
+        pageSize: 10,
+        sortKey: null,
+        sortDir: "asc",
+      };
+
+      async function renderLopTable() {
+        if (!currentLopList.length) {
+          document.getElementById("lopRows").innerHTML = stateRow(
+            9,
+            "empty",
+            'Chưa có Lớp nào trong Khóa này — bấm "Thêm Lớp" để tạo mới',
+          );
+          document.getElementById("lopPagination").innerHTML = "";
+          lopTableRows = [];
+          return;
+        }
+
+        let teacherMap = {};
+        let statsList = [];
+        try {
+          const [teachers, stats] = await Promise.all([
+            adminListUsers("Teacher"),
+            Promise.all(
+              currentLopList.map((l) => adminStatsLop(l.id).catch(() => null)),
+            ),
+          ]);
+          teacherMap = Object.fromEntries(teachers.map((t) => [t.id, t.name]));
+          statsList = stats;
+        } catch {
+          // Bảng vẫn hiện được với GV/điểm để trống nếu lỗi phụ này — không chặn xem danh sách Lớp.
+        }
+
+        // Gộp thành dữ liệu "phẳng" (id/ten/gvName/siSo/tbThiThu/tbLuyenTap) để paginateAndSort có
+        // thể sort trực tiếp trên field hiển thị, không cần biết cấu trúc l/s gốc.
+        lopTableRows = currentLopList.map((l, i) => {
+          const s = statsList[i];
+          return {
+            id: l.id,
+            ten: l.ten,
+            namHoc: l.namHoc || null,
+            gvName: l.giaoVienId ? teacherMap[l.giaoVienId] || null : null,
+            siSo: s ? s.tongHocVien : null,
+            tbThiThu: s && s.diemTBThiThu != null ? s.diemTBThiThu : null,
+            tbLuyenTap: s && s.diemTBLuyenTap != null ? s.diemTBLuyenTap : null,
+          };
+        });
+        renderLopTablePage();
+      }
+
+      function renderLopTablePage() {
+        const { pageItems, totalPages } = paginateAndSort(
+          lopTableState,
+          lopTableRows,
+        );
+        const tbody = document.getElementById("lopRows");
+        const startIndex = (lopTableState.page - 1) * lopTableState.pageSize;
+        tbody.innerHTML = pageItems
+          .map((r, i) => {
+            const gvName =
+              r.gvName ||
+              '<span style="color: var(--gray-400)">Chưa gán</span>';
+            const namHoc =
+              r.namHoc || '<span style="color: var(--gray-400)">—</span>';
+            const tbThiThu = r.tbThiThu != null ? r.tbThiThu.toFixed(2) : "—";
+            const tbLuyenTap =
+              r.tbLuyenTap != null ? r.tbLuyenTap.toFixed(2) : "—";
+            const siSo = r.siSo != null ? r.siSo : "—";
+            return `
+      <tr>
+        <td>${startIndex + i + 1}</td>
+        <td style="font-weight: 600">${r.ten}</td>
+        <td>${currentKhoaTen}</td>
+        <td>${namHoc}</td>
+        <td>${gvName}</td>
+        <td>${siSo}</td>
+        <td style="color: var(--red); font-weight: 600">${tbThiThu}</td>
+        <td style="color: #2e7d32; font-weight: 600">${tbLuyenTap}</td>
+        <td>
+          <button class="btn btn-outline btn-sm" onclick="openLopDetail('${r.id}')">Chi tiết</button>
+          <button class="btn btn-outline btn-sm" onclick="openLopModal('${r.id}')">Sửa</button>
+          <button class="btn btn-outline btn-sm" style="color: var(--red)" onclick="deleteLop('${r.id}')">Xóa</button>
+          <button class="btn btn-outline btn-sm" style="color: #fff; background: var(--red); border-color: var(--red)" onclick="openLopDestroyModal('${r.id}', '${r.ten.replace(/'/g, "\\'")}')">
+            <i class="fas fa-radiation"></i> Xóa toàn bộ dữ liệu
+          </button>
+        </td>
+      </tr>`;
+          })
+          .join("");
+        renderPaginationControls(
+          "lopPagination",
+          lopTableState,
+          totalPages,
+          "changeLopPage",
+        );
+        updateSortIcons("lop", lopTableState, [
+          "ten",
+          "namHoc",
+          "gvName",
+          "siSo",
+          "tbThiThu",
+          "tbLuyenTap",
+        ]);
+      }
+
+      function changeLopPage(page) {
+        lopTableState.page = page;
+        renderLopTablePage();
+      }
+
+      function sortLopBy(key) {
+        if (lopTableState.sortKey === key) {
+          lopTableState.sortDir =
+            lopTableState.sortDir === "asc" ? "desc" : "asc";
+        } else {
+          lopTableState.sortKey = key;
+          lopTableState.sortDir = "asc";
+        }
+        lopTableState.page = 1;
+        renderLopTablePage();
+      }
+
+      function openKhoaModal(id) {
+        const k = id ? khoaList.find((x) => x.id === id) : null;
+        document.getElementById("khoaEditId").value = k ? k.id : "";
+        document.getElementById("khoaTenInput").value = k ? k.ten : "";
+        document.getElementById("khoaModalTitle").innerHTML = k
+          ? '<i class="fas fa-graduation-cap"></i> Sửa Khóa'
+          : '<i class="fas fa-graduation-cap"></i> Thêm Khóa';
+        openModal("khoaModal");
+      }
+
+      async function saveKhoa() {
+        const id = document.getElementById("khoaEditId").value;
+        const ten = document.getElementById("khoaTenInput").value.trim();
+        if (!ten) return showToast("Vui lòng nhập Tên Khóa", "error");
+        try {
+          if (id) await authUpdateKhoa(id, ten);
+          else await authCreateKhoa(ten);
+          showToast("Đã lưu Khóa!", "success");
+          closeModal("khoaModal");
+          loadKhoaList();
+        } catch (err) {
+          showToast("Lỗi: " + err.message, "error");
+        }
+      }
+
+      async function deleteKhoa(id) {
+        if (!confirm("Xóa Khóa này? Chỉ xóa được nếu Khóa chưa có Lớp nào."))
+          return;
+        try {
+          await authDeleteKhoa(id);
+          showToast("Đã xóa Khóa!", "success");
+          loadKhoaList();
+        } catch (err) {
+          showToast("Lỗi: " + err.message, "error");
+        }
+      }
+
+      function openLopModal(id) {
+        const l = id ? currentLopList.find((x) => x.id === id) : null;
+        document.getElementById("lopEditId").value = l ? l.id : "";
+        document.getElementById("lopTenInput").value = l ? l.ten : "";
+        document.getElementById("lopNamHocInput").value = l
+          ? l.namHoc || ""
+          : "";
+        document.getElementById("lopModalTitle").innerHTML = l
+          ? '<i class="fas fa-users"></i> Sửa Lớp'
+          : '<i class="fas fa-users"></i> Thêm Lớp';
+        openModal("lopModal");
+      }
+
+      async function saveLop() {
+        const id = document.getElementById("lopEditId").value;
+        const ten = document.getElementById("lopTenInput").value.trim();
+        const namHoc = document.getElementById("lopNamHocInput").value.trim();
+        if (!ten) return showToast("Vui lòng nhập Tên Lớp", "error");
+        try {
+          if (id) await authUpdateLop(id, ten, namHoc);
+          else await authCreateLop(ten, currentKhoaId, namHoc);
+          showToast("Đã lưu Lớp!", "success");
+          closeModal("lopModal");
+          loadLopList();
+        } catch (err) {
+          showToast("Lỗi: " + err.message, "error");
+        }
+      }
+
+      async function deleteLop(id) {
+        if (!confirm("Xóa Lớp này? Chỉ xóa được nếu Lớp chưa có học viên nào."))
+          return;
+        try {
+          await authDeleteLop(id);
+          showToast("Đã xóa Lớp!", "success");
+          loadLopList();
+        } catch (err) {
+          showToast("Lỗi: " + err.message, "error");
+        }
+      }
+
+      // ===== Việc 4.2 mục 3 — Xóa toàn bộ dữ liệu Lớp (hủy diệt, Admin-only) =====
+      let lopDestroyState = null; // { lopId, lopTen, preparationId, backupDownloaded }
+
+      function openLopDestroyModal(lopId, lopTen) {
+        lopDestroyState = {
+          lopId,
+          lopTen,
+          preparationId: null,
+          backupDownloaded: false,
+        };
+        document.getElementById("lopDestroyId").value = lopId;
+        document.getElementById("lopDestroyTenPreview").textContent = lopTen;
+        document.getElementById("lopDestroyStep1").style.display = "block";
+        document.getElementById("lopDestroyStep2").style.display = "none";
+        document.getElementById("lopDestroyPrepareBtn").disabled = false;
+        document.getElementById("lopDestroyPrepareBtn").innerHTML =
+          '<i class="fas fa-shield-alt"></i> Chuẩn bị xóa (dựng backup)';
+        document.getElementById("lopDestroyTenInput").value = "";
+        document.getElementById("lopDestroyAcceptCheckbox").checked = false;
+        document.getElementById("lopDestroyExecuteBtn").disabled = true;
+        openModal("lopDestroyModal");
+      }
+
+      function closeLopDestroyModal() {
+        closeModal("lopDestroyModal");
+        lopDestroyState = null;
+      }
+
+      async function prepareLopDestroy() {
+        const btn = document.getElementById("lopDestroyPrepareBtn");
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Đang đọc dữ liệu...';
+        try {
+          const result = await prepareLopDeletion(lopDestroyState.lopId);
+          lopDestroyState.preparationId = result.preparationId;
+
+          // Tải file backup về máy Admin NGAY — TRƯỚC KHI cho phép bấm nút xóa (bổ sung an toàn
+          // đã duyệt: Admin phải cầm backup trong tay trước khi dữ liệu biến mất).
+          downloadJsonFile(
+            result.backupJson,
+            `backup-lop-${lopDestroyState.lopTen}-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")}.json`,
+          );
+          lopDestroyState.backupDownloaded = true;
+
+          const c = result.counts;
+          document.getElementById("lopDestroyCountsList").innerHTML = `
+            <li>${c.studentsCount} tài khoản học viên</li>
+            <li>${c.quizResultsCount} kết quả luyện tập, ${c.examResultsCount} kết quả thi thử, ${c.examSessionsCount} phiên thi</li>
+            <li>${c.oralResultsCount} kết quả vấn đáp, ${c.wrongAnswersCount} câu sai đã lưu</li>
+            <li>${c.questionVisibilityCount + c.essayQuestionVisibilityCount + c.examVersionVisibilityCount} phạm vi hiển thị câu hỏi/mã đề riêng của lớp</li>
+            <li>${c.studentProgressCount} tiến độ học tập, ${c.studyLogsCount} nhật ký học tập</li>
+            <li>${c.activityLogsCount} nhật ký hoạt động lớp</li>
+          `;
+          document.getElementById("lopDestroyStudentsCount").textContent = c.studentsCount;
+          document.getElementById("lopDestroyTenConfirmLabel").textContent = lopDestroyState.lopTen;
+
+          document.getElementById("lopDestroyStep1").style.display = "none";
+          document.getElementById("lopDestroyStep2").style.display = "block";
+          showToast("Đã tải file backup về máy — kiểm tra thư mục Downloads.", "success");
+        } catch (err) {
+          btn.disabled = false;
+          btn.innerHTML = '<i class="fas fa-shield-alt"></i> Chuẩn bị xóa (dựng backup)';
+          showToast("Không thể chuẩn bị xóa (chưa xóa gì): " + err.message, "error");
+        }
+      }
+
+      function downloadJsonFile(jsonText, filename) {
+        const blob = new Blob([jsonText], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+
+      function onLopDestroyGuardChange() {
+        const tenOk =
+          document.getElementById("lopDestroyTenInput").value ===
+          lopDestroyState?.lopTen;
+        const checkOk = document.getElementById(
+          "lopDestroyAcceptCheckbox",
+        ).checked;
+        document.getElementById("lopDestroyExecuteBtn").disabled = !(
+          tenOk &&
+          checkOk &&
+          lopDestroyState?.backupDownloaded &&
+          lopDestroyState?.preparationId
+        );
+      }
+
+      async function executeLopDestroy() {
+        if (
+          !confirm(
+            `XÁC NHẬN CUỐI CÙNG: xóa vĩnh viễn toàn bộ dữ liệu Lớp "${lopDestroyState.lopTen}"? Hành động này KHÔNG thể hoàn tác.`,
+          )
+        )
+          return;
+        const btn = document.getElementById("lopDestroyExecuteBtn");
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Đang xóa...';
+        try {
+          const result = await executeLopDeletion(
+            lopDestroyState.lopId,
+            lopDestroyState.preparationId,
+            document.getElementById("lopDestroyTenInput").value,
+          );
+          if (result.status === "Completed") {
+            showToast("Đã xóa toàn bộ dữ liệu Lớp thành công.", "success");
+          } else {
+            const failedSteps = result.steps
+              .filter((s) => !s.success)
+              .map((s) => s.step)
+              .join(", ");
+            showToast(
+              `Xóa DỞ DANG — bước lỗi: ${failedSteps}. Có thể thử lại (an toàn, không xóa trùng).`,
+              "error",
+            );
+          }
+          closeLopDestroyModal();
+          loadLopList();
+        } catch (err) {
+          btn.disabled = false;
+          btn.innerHTML = '<i class="fas fa-radiation"></i> Xóa vĩnh viễn';
+          showToast("Lỗi: " + err.message, "error");
+        }
+      }
+
+      // Việc V (2026-08-20) — openLopDetail giờ được gọi từ 2 lối vào: panel Khóa/Lớp (currentLopList
+      // đã có sẵn Lớp đó) VÀ luồng "Giáo viên -> Lớp" mới (currentLopList KHÔNG có, vì đó là Lớp của
+      // 1 Khóa khác đang không mở). Nên LUÔN tự fetch Lop+Khoa qua authGetLop/authGetKhoa thay vì
+      // dựa vào currentLopList — chỉ dùng currentLopList để lấy nhanh nếu có (tránh 1 request thừa).
+      async function openLopDetail(lopId) {
+        currentLopDetailId = lopId;
+        openModal("lopDetailModal");
+        document.getElementById("lopDetailModalTitle").innerHTML =
+          '<i class="fas fa-users"></i> Đang tải...';
+
+        const gvSelect = document.getElementById("lopDetailGiaoVien");
+        const addSelect = document.getElementById("lopDetailAddStudentSelect");
+        gvSelect.innerHTML = '<option value="">— Chưa gán —</option>';
+        addSelect.innerHTML = '<option value="">— Chọn học viên —</option>';
+        document.getElementById("lopDetailSearch").value = "";
+        document.getElementById("lopDetailStudentRows").innerHTML = stateRow(
+          7,
+          "loading",
+          "Đang tải...",
+        );
+
+        try {
+          let lop = currentLopList.find((x) => x.id === lopId);
+          if (!lop) lop = await authGetLop(lopId);
+          const khoa = await authGetKhoa(lop.khoaId).catch(() => ({ ten: "?" }));
+
+          document.getElementById("lopDetailModalTitle").innerHTML =
+            `<i class="fas fa-users"></i> ${lop.ten} · Khóa ${khoa.ten || "?"}${lop.namHoc ? " · " + lop.namHoc : ""}`;
+          currentLopDetailKhoaTen = khoa.ten || "";
+          updateBreadcrumbForKhoaLop(currentLopDetailKhoaTen, lop.ten);
+
+          const [teachers, studentsInLop, allStudents, lopStats] =
+            await Promise.all([
+              adminListUsers("Teacher"),
+              adminListUsers("Student", lopId),
+              adminListUsers("Student"),
+              adminStatsLop(lopId).catch(() => ({ hocVien: [] })),
+            ]);
+
+          teachers.forEach((t) => {
+            const opt = document.createElement("option");
+            opt.value = t.id;
+            opt.textContent = t.name;
+            if (lop && lop.giaoVienId === t.id) opt.selected = true;
+            gvSelect.appendChild(opt);
+          });
+
+          const diemByUserId = Object.fromEntries(
+            (lopStats.hocVien || []).map((h) => [h.userId, h]),
+          );
+          currentLopDetailRoster = studentsInLop.map((s) => {
+            const d = diemByUserId[s.id];
+            return {
+              id: s.id,
+              hoTen: s.name,
+              chucVu: s.chucVu,
+              capBac: s.capBac,
+              diemThiThu: d ? d.diemThiThu : null,
+              soLuotThiThu: d ? d.soLuotThiThu : 0,
+              diemLuyenTap: d ? d.diemLuyenTap : null,
+              soLuotLuyenTap: d ? d.soLuotLuyenTap : 0,
+            };
+          });
+          lopDetailState = { sortKey: null, sortDir: "asc" };
+          renderLopDetailStudents();
+
+          const inLopIds = new Set(studentsInLop.map((s) => s.id));
+          allStudents
+            .filter((s) => !inLopIds.has(s.id))
+            .forEach((s) => {
+              const opt = document.createElement("option");
+              opt.value = s.id;
+              opt.textContent = `${s.name} (${s.email})`;
+              addSelect.appendChild(opt);
+            });
+        } catch (err) {
+          document.getElementById("lopDetailStudentRows").innerHTML = stateRow(
+            7,
+            "error",
+            `Lỗi: ${err.message}`,
+          );
+        }
+      }
+
+      let currentLopDetailRoster = [];
+      let currentLopDetailKhoaTen = "";
+      let lopDetailState = { sortKey: null, sortDir: "asc" };
+
+      function sortLopDetailBy(key) {
+        if (lopDetailState.sortKey === key) {
+          lopDetailState.sortDir =
+            lopDetailState.sortDir === "asc" ? "desc" : "asc";
+        } else {
+          lopDetailState.sortKey = key;
+          lopDetailState.sortDir = "asc";
+        }
+        renderLopDetailStudents();
+      }
+
+      function renderLopDetailStudents() {
+        const tbody = document.getElementById("lopDetailStudentRows");
+        const q = (
+          document.getElementById("lopDetailSearch").value || ""
+        )
+          .trim()
+          .toLowerCase();
+        let list = q
+          ? currentLopDetailRoster.filter((s) =>
+              s.hoTen.toLowerCase().includes(q),
+            )
+          : currentLopDetailRoster.slice();
+
+        if (lopDetailState.sortKey) {
+          const key = lopDetailState.sortKey;
+          const dir = lopDetailState.sortDir === "asc" ? 1 : -1;
+          list.sort((a, b) => {
+            const av = a[key],
+              bv = b[key];
+            if (av == null && bv == null) return 0;
+            if (av == null) return 1;
+            if (bv == null) return -1;
+            if (typeof av === "string") return av.localeCompare(bv) * dir;
+            return (av - bv) * dir;
+          });
+        }
+
+        if (!currentLopDetailRoster.length) {
+          tbody.innerHTML = stateRow(7, "empty", "Lớp chưa có học viên");
+          return;
+        }
+        if (!list.length) {
+          tbody.innerHTML = stateRow(
+            7,
+            "empty",
+            "Không tìm thấy học viên khớp từ khóa",
+          );
+          return;
+        }
+        const fmtScore = (v) => (v == null ? "—" : Number(v).toFixed(2));
+        tbody.innerHTML = list
+          .map(
+            (s, i) => `
+      <tr>
+        <td>${i + 1}</td>
+        <td>${s.hoTen}</td>
+        <td>
+          <select class="form-input" style="font-size: 0.72rem; padding: 3px 6px" onchange="changeCapBac('${s.id}', this.value)">
+            ${CAP_BAC_OPTIONS.map((cb) => `<option value="${cb}" ${s.capBac === cb || (!s.capBac && cb === "Chưa cập nhật") ? "selected" : ""}>${cb}</option>`).join("")}
+          </select>
+        </td>
+        <td>
+          <select class="form-input" style="font-size: 0.72rem; padding: 3px 6px" onchange="changeChucVu('${s.id}', this.value)">
+            <option value="Học viên" ${s.chucVu === "Học viên" ? "selected" : ""}>Học viên</option>
+            <option value="Lớp trưởng" ${s.chucVu === "Lớp trưởng" ? "selected" : ""}>Lớp trưởng</option>
+            <option value="Lớp phó" ${s.chucVu === "Lớp phó" ? "selected" : ""}>Lớp phó</option>
+          </select>
+        </td>
+        <td>${fmtScore(s.diemThiThu)} <span style="color: var(--gray-400); font-size: 0.68rem">(${s.soLuotThiThu} lượt)</span></td>
+        <td>${fmtScore(s.diemLuyenTap)} <span style="color: var(--gray-400); font-size: 0.68rem">(${s.soLuotLuyenTap} lượt)</span></td>
+        <td>
+          <button class="btn btn-outline btn-sm" style="color: var(--red)" onclick="removeStudentFromLop('${s.id}')">Gỡ</button>
+        </td>
+      </tr>`,
+          )
+          .join("");
+      }
+
+      async function changeGiaoVien() {
+        const giaoVienId =
+          document.getElementById("lopDetailGiaoVien").value || null;
+        try {
+          await authAssignGiaoVien(currentLopDetailId, giaoVienId);
+          showToast("Đã cập nhật giáo viên chủ nhiệm!", "success");
+          loadLopList();
+        } catch (err) {
+          showToast("Lỗi: " + err.message, "error");
+        }
+      }
+
+      async function changeChucVu(userId, chucVu) {
+        try {
+          await authChangeChucVu(userId, chucVu);
+          showToast("Đã cập nhật chức vụ!", "success");
+        } catch (err) {
+          showToast("Lỗi: " + err.message, "error");
+          openLopDetail(currentLopDetailId);
+        }
+      }
+
+      async function changeCapBac(userId, capBac) {
+        try {
+          await authChangeCapBac(userId, capBac);
+          showToast("Đã cập nhật cấp bậc!", "success");
+        } catch (err) {
+          showToast("Lỗi: " + err.message, "error");
+          openLopDetail(currentLopDetailId);
+        }
+      }
+
+      async function removeStudentFromLop(userId) {
+        if (!confirm("Gỡ học viên này khỏi lớp?")) return;
+        try {
+          await authAssignLop(userId, null);
+          showToast("Đã gỡ khỏi lớp!", "success");
+          openLopDetail(currentLopDetailId);
+          loadLopList();
+        } catch (err) {
+          showToast("Lỗi: " + err.message, "error");
+        }
+      }
+
+      async function addStudentToLop() {
+        const userId = document.getElementById(
+          "lopDetailAddStudentSelect",
+        ).value;
+        if (!userId) return showToast("Vui lòng chọn học viên", "error");
+        try {
+          await authAssignLop(userId, currentLopDetailId);
+          showToast("Đã thêm vào lớp!", "success");
+          openLopDetail(currentLopDetailId);
+          loadLopList();
+        } catch (err) {
+          showToast("Lỗi: " + err.message, "error");
+        }
+      }
+
+      document.addEventListener("DOMContentLoaded", init);
+    </script>
+
+    <nav class="bottom-nav">
+      <a href="../index.html" class="nav-item"
+        ><i class="fas fa-home"></i><span>Trang chủ</span></a
+      >
+
+
+
+
+      <a href="quan-tri-he-thong.html" class="nav-item active"
+        ><i class="fas fa-shield-alt"></i><span>Tài khoản</span></a
+      >
+    </nav>
+  </body>
+</html>

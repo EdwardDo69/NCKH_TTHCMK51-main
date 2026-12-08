@@ -1,0 +1,107 @@
+cd /data02/CODE/mautest-main/NCKH_TTHCMK51-main
+conda activate nckh
+sudo docker compose up --build
+
+### mở link ngoài
+
+"$HOME/.local/bin/cloudflared" tunnel --url http://127.0.0.1:8080
+
+### Update phần sửa ko ai
+sudo docker compose up -d --build --no-deps ai-service auth-service
+
+###chạy với mở gemma 4
+sudo docker compose up -d --build
+
+####### tắt
+sudo docker compose stop
+## bật
+sudo docker compose start
+
+############ kết nối link ngoài
+
+1. Lấy Authtoken
+Mở trang lấy Authtoken của ngrok, đăng ký hoặc đăng nhập, rồi bấm Copy bên cạnh Authtoken. Dán token vào terminal ở bước tiếp theo, giữ token riêng tư.
+2. Nhập token trên máy chủ
+Mở terminal trên máy chủ và chạy:
+
+cd /data02/CODE/mautest-main/NCKH_TTHCMK51-main
+read -rsp 'Dán authtoken ngrok: ' ngrok_token
+
+Khi terminal hiện Dán authtoken ngrok:, dán token và nhấn Enter. Ký tự sẽ được ẩn khi dán.
+3. Tạo link
+Sau khi terminal hiện lại dấu nhắc lệnh, chạy:
+
+NGROK_AUTHTOKEN="$ngrok_token" ./uploads/.remote-demo/ngrok http http://127.0.0.1:8080 \
+  --traffic-policy-file uploads/.remote-demo/ngrok-policy.json
+
+Đợi ngrok hiện dòng Forwarding. Sao chép địa chỉ https://… ở dòng đó để gửi cho bạn của bạn. Hướng dẫn xác thực qua ngrok
+4. Bạn của bạn mở link
+1. Mở link HTTPS bạn vừa gửi.
+2. Đăng nhập Google bằng đúng email đã được mời.
+3. Đăng nhập bằng tài khoản Trợ lý Chính luận. Nếu chỉ dùng thử và chưa có tài khoản, chọn Học sinh rồi đăng ký.
+
+
+##############################################################
+conda create --name nckh python=3.8
+conda activate nckh
+test -f .env || cp .env.example .env
+
+FRONTEND_ORIGIN=http://localhost:5500
+SEED_DEMO_ACCOUNTS=true
+
+    Cài công cụ cần thiết
+sudo apt update
+sudo apt install -y ca-certificates curl
+    Thêm khóa xác thực và kho Docker
+sudo install -m 0755 -d /etc/apt/keyrings
+sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+sudo chmod a+r /etc/apt/keyrings/docker.asc
+
+echo "deb [arch=amd64 signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu focal stable" \
+  | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
+
+    Cài Docker và Docker Compose
+sudo apt update
+
+sudo apt install -y docker-ce docker-ce-cli containerd.io \
+  docker-buildx-plugin docker-compose-plugin
+
+4. Khởi động và kiểm tra
+
+sudo systemctl enable --now docker
+
+sudo docker run --rm hello-world
+
+sudo docker compose version
+
+####################5. Chạy dự án
+
+cd /data02/CODE/mautest-main/NCKH_TTHCMK51-main
+conda activate nckh
+
+test -f .env || cp .env.example .env
+sudo docker compose up --build -d
+
+Sau đó chạy giao diện:
+
+conda activate nckh
+python -m http.server 5500 --directory FrontEnd
+
+
+##### file lưu
+NCKH_TTHCMK51-main/uploads/materials/
+
+######### sửa CODE xong chạy 
+cd /data02/CODE/mautest-main/NCKH_TTHCMK51-main
+conda acitvate nckh
+sudo docker compose up -d --build content-service
+
+
+##### chuyển tk thành tài khoản giáo viên
+sudo docker compose exec mssql bash -lc '/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -C -d tthcm'
+
+===> 
+UPDATE [auth].[users]
+SET [Role] = N'Teacher'
+WHERE [Email] = N'dodinhphat98@gmail.com';
+GO

@@ -1,0 +1,2346 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Quản lý nội dung - Giảng viên Ảo TTHCM</title>
+    <link rel="stylesheet" href="../css/base/variables.css" />
+    <link rel="stylesheet" href="../css/base/reset.css" />
+    <link rel="stylesheet" href="../css/layout/layout.css" />
+    <link rel="stylesheet" href="../css/components/header.css" />
+    <link rel="stylesheet" href="../css/components/bottom-nav.css" />
+    <link rel="stylesheet" href="../css/components/card.css" />
+    <link rel="stylesheet" href="../css/components/button.css" />
+    <link rel="stylesheet" href="../css/components/modal.css" />
+    <link rel="stylesheet" href="../css/components/form.css" />
+    <link rel="stylesheet" href="../css/components/table-grid.css" />
+    <link rel="stylesheet" href="../css/components/badge.css" />
+    <link rel="stylesheet" href="../css/components/chat.css" />
+    <link rel="stylesheet" href="../css/components/quiz.css" />
+    <link rel="stylesheet" href="../css/components/progress-list.css" />
+    <link rel="stylesheet" href="../css/components/settings-row.css" />
+    <link rel="stylesheet" href="../css/components/misc.css" />
+    <link rel="stylesheet" href="../css/base/dark-mode.css" />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"
+    />
+    <script src="../api-client.js?v=20260820e"></script>
+    <!-- mammoth + pdf.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <!-- SheetJS for Excel import -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <!-- Chart.js — Việc 7 (2026-08-16): histogram điểm học viên + radar hiệu suất lớp ở Dashboard -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+      body {
+        background: #f5f5f5;
+        padding-top: 70px;
+        padding-bottom: 80px;
+      }
+      .admin-wrap {
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: 16px;
+      }
+
+      /* Sidebar tabs */
+      .admin-layout {
+        display: flex;
+        gap: 16px;
+      }
+      .admin-sidebar {
+        width: 200px;
+        flex-shrink: 0;
+      }
+      .admin-content {
+        flex: 1;
+        min-width: 0;
+      }
+
+      .sidebar-nav {
+        background: white;
+        border-radius: 14px;
+        overflow: hidden;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+      }
+      .sidebar-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 13px 16px;
+        cursor: pointer;
+        font-size: 0.82rem;
+        font-weight: 600;
+        color: var(--gray-600);
+        transition: all 0.15s;
+        border-left: 3px solid transparent;
+      }
+      .sidebar-item:hover {
+        background: var(--red-bg);
+        color: var(--red);
+      }
+      .sidebar-item.active {
+        background: var(--red-bg);
+        color: var(--red);
+        border-left-color: var(--red);
+      }
+      .sidebar-item i {
+        width: 16px;
+        text-align: center;
+      }
+      .sidebar-section {
+        font-size: 0.65rem;
+        font-weight: 700;
+        letter-spacing: 1px;
+        color: var(--gray-400);
+        padding: 12px 16px 4px;
+        text-transform: uppercase;
+      }
+
+      /* Panels */
+      .panel {
+        display: none;
+      }
+      .panel.active {
+        display: block;
+      }
+
+      /* Stats overview */
+      .overview-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 12px;
+        margin-bottom: 16px;
+      }
+      .ov-card {
+        background: white;
+        border-radius: 12px;
+        padding: 16px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        text-align: center;
+      }
+      .ov-icon {
+        width: 44px;
+        height: 44px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.2rem;
+        margin: 0 auto 8px;
+      }
+      .ov-value {
+        font-family: "Oswald", sans-serif;
+        font-size: 1.8rem;
+        font-weight: 700;
+      }
+      .ov-label {
+        font-size: 0.7rem;
+        color: var(--gray-500);
+      }
+
+      /* Lớp tôi phụ trách (Gap 2) */
+      .data-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.8rem;
+      }
+      .data-table th {
+        background: #f8f8f8;
+        padding: 10px 12px;
+        text-align: left;
+        font-weight: 700;
+        color: var(--gray-600);
+        border-bottom: 2px solid #eee;
+        white-space: nowrap;
+      }
+      .data-table td {
+        padding: 10px 12px;
+        border-bottom: 1px solid #f0f0f0;
+        vertical-align: middle;
+      }
+      .data-table tr:hover td {
+        background: #fafafa;
+      }
+      .data-table-wrap {
+        background: white;
+        border-radius: 14px;
+        overflow: hidden;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+      }
+      .chucvu-badge {
+        display: inline-block;
+        font-size: 0.68rem;
+        font-weight: 700;
+        padding: 2px 9px;
+        border-radius: 100px;
+        white-space: nowrap;
+      }
+      .chucvu-badge.cv-hocvien {
+        background: #f0f0f0;
+        color: var(--gray-600);
+      }
+      .chucvu-badge.cv-loptruong {
+        background: #fff8e1;
+        color: #f57f17;
+      }
+      .chucvu-badge.cv-loppho {
+        background: #e3f2fd;
+        color: #1565c0;
+      }
+
+      /* Import zone */
+      .import-area {
+        border: 2px dashed #ddd;
+        border-radius: 12px;
+        padding: 28px;
+        text-align: center;
+        cursor: pointer;
+        transition: all 0.2s;
+        background: white;
+        position: relative;
+        margin-bottom: 14px;
+      }
+      .import-area:hover {
+        border-color: var(--red);
+        background: var(--red-bg);
+      }
+      .import-area input {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+        cursor: pointer;
+        width: 100%;
+        height: 100%;
+      }
+
+      /* Search */
+      .search-row {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 14px;
+        flex-wrap: wrap;
+      }
+      .search-input {
+        flex: 1;
+        min-width: 200px;
+        border: 1.5px solid #ddd;
+        border-radius: 8px;
+        padding: 8px 12px;
+        font-size: 0.82rem;
+        font-family: "Be Vietnam Pro", sans-serif;
+        outline: none;
+      }
+      .search-input:focus {
+        border-color: var(--red);
+      }
+
+      /* Toast */
+      .toast {
+        position: fixed;
+        bottom: 24px;
+        right: 24px;
+        background: #323232;
+        color: white;
+        padding: 12px 20px;
+        border-radius: 10px;
+        font-size: 0.82rem;
+        font-weight: 600;
+        z-index: 9999;
+        transform: translateY(100px);
+        transition: transform 0.3s;
+      }
+      .toast.show {
+        transform: translateY(0);
+      }
+      .toast.success {
+        background: #2e7d32;
+      }
+      .toast.error {
+        background: #c62828;
+      }
+
+      /* Progress bar */
+      .import-prog {
+        background: #f0f0f0;
+        border-radius: 6px;
+        height: 8px;
+        margin-top: 10px;
+        overflow: hidden;
+        display: none;
+      }
+
+      /* ── BATCH IMPORT ── */
+      .batch-drop {
+        border: 2px dashed #90caf9;
+        border-radius: 16px;
+        padding: 36px 20px;
+        text-align: center;
+        cursor: pointer;
+        transition: all 0.2s;
+        background: #f0f7ff;
+        position: relative;
+        margin-bottom: 16px;
+      }
+      .batch-drop:hover,
+      .batch-drop.drag-over {
+        border-color: #1565c0;
+        background: #e3f2fd;
+      }
+      .batch-drop input {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+        cursor: pointer;
+        width: 100%;
+        height: 100%;
+      }
+      .batch-drop-icon {
+        font-size: 2.5rem;
+        color: #1565c0;
+        margin-bottom: 10px;
+      }
+      .batch-drop-title {
+        font-weight: 700;
+        font-size: 0.95rem;
+        margin-bottom: 4px;
+      }
+      .batch-drop-sub {
+        font-size: 0.75rem;
+        color: var(--gray-500);
+      }
+
+      .batch-file-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin-bottom: 16px;
+      }
+      .batch-file-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        background: white;
+        border: 1px solid var(--gray-200);
+        border-radius: 10px;
+        padding: 10px 14px;
+      }
+      .batch-file-icon {
+        font-size: 1.3rem;
+        flex-shrink: 0;
+      }
+      .batch-file-info {
+        flex: 1;
+        min-width: 0;
+      }
+      .batch-file-name {
+        font-size: 0.8rem;
+        font-weight: 600;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .batch-file-meta {
+        font-size: 0.68rem;
+        color: var(--gray-500);
+      }
+      .batch-file-status {
+        font-size: 0.72rem;
+        font-weight: 700;
+        flex-shrink: 0;
+      }
+      .bfs-pending {
+        color: var(--gray-400);
+      }
+      .bfs-loading {
+        color: #1565c0;
+      }
+      .bfs-done {
+        color: #2e7d32;
+      }
+      .bfs-warning {
+        color: #e65100;
+      }
+      .bfs-error {
+        color: var(--red);
+      }
+
+      .batch-overall {
+        background: var(--gray-100);
+        border-radius: 10px;
+        padding: 12px 16px;
+        margin-bottom: 12px;
+        display: none;
+      }
+      .batch-overall-bar {
+        height: 6px;
+        background: var(--gray-200);
+        border-radius: 4px;
+        margin: 8px 0 4px;
+        overflow: hidden;
+      }
+      .batch-overall-fill {
+        height: 100%;
+        background: linear-gradient(90deg, #1565c0, #42a5f5);
+        border-radius: 4px;
+        transition: width 0.4s;
+      }
+      .batch-overall-text {
+        font-size: 0.72rem;
+        color: var(--gray-600);
+        font-weight: 600;
+      }
+      .batch-summary {
+        font-size: 0.72rem;
+        color: var(--gray-500);
+        margin-top: 4px;
+      }
+      .import-prog-fill {
+        height: 100%;
+        background: var(--red);
+        border-radius: 6px;
+        transition: width 0.3s;
+      }
+
+      /* Question card */
+      .q-card {
+        background: white;
+        border-radius: 10px;
+        padding: 14px;
+        margin-bottom: 8px;
+        border: 1px solid #eee;
+      }
+      .q-card:hover {
+        border-color: #ffcdd2;
+      }
+      @media (min-width: 768px) {
+        #questionsList,
+        #oralList {
+          display: grid;
+          grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+          gap: 8px;
+        }
+        #questionsList .q-card,
+        #oralList .q-card {
+          margin-bottom: 0;
+        }
+        #questionsList .empty,
+        #oralList .empty {
+          grid-column: 1 / -1;
+        }
+      }
+      .q-chapter {
+        font-size: 0.68rem;
+        font-weight: 700;
+        color: var(--red);
+        text-transform: uppercase;
+        margin-bottom: 4px;
+      }
+      .q-text {
+        font-size: 0.82rem;
+        font-weight: 600;
+        color: var(--gray-800);
+        margin-bottom: 6px;
+      }
+      .q-opts {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+      .q-opt {
+        font-size: 0.7rem;
+        padding: 2px 8px;
+        border-radius: 10px;
+        background: var(--gray-100);
+        color: var(--gray-600);
+      }
+      .q-opt.correct {
+        background: #e8f5e9;
+        color: #2e7d32;
+        font-weight: 700;
+      }
+
+      /* Việc 4 (2026-08-16) — nhóm câu hỏi theo Chương, card thu gọn bấm mở rộng */
+      .q-group-card {
+        background: white;
+        border-radius: 10px;
+        margin-bottom: 8px;
+        border: 1px solid #eee;
+        overflow: hidden;
+      }
+      .q-group-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 14px;
+        cursor: pointer;
+      }
+      .q-group-header:hover {
+        background: var(--gray-50);
+      }
+      .q-group-title {
+        font-size: 0.85rem;
+        font-weight: 700;
+        color: var(--gray-800);
+      }
+      .q-group-meta {
+        font-size: 0.72rem;
+        color: var(--gray-500);
+        margin-top: 2px;
+      }
+      .q-group-body {
+        padding: 0 14px 14px;
+        border-top: 1px solid #f5f5f5;
+      }
+      @media (min-width: 768px) {
+        #questionsList .q-group-card,
+        #oralList .q-group-card {
+          grid-column: 1 / -1;
+          margin-bottom: 0;
+        }
+        #questionsList .q-group-body,
+        #oralList .q-group-body {
+          display: grid;
+          grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+          gap: 8px;
+          padding-top: 14px;
+        }
+      }
+
+      /* Responsive */
+      @media (max-width: 640px) {
+        .admin-layout {
+          flex-direction: column;
+        }
+        .admin-sidebar {
+          width: 100%;
+        }
+        .overview-grid {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
+
+      /* Việc 4.3 (2026-08-20) — pagination dùng chung với admin/quan-tri-he-thong.html qua
+         paginateAndSort/renderPaginationControls (admin-common.js). CSS KHÔNG dùng chung (mỗi
+         HTML là bản sao vật lý riêng, không có build step include CSS) — copy y hệt từ đó. */
+      .pagination {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        padding: 12px;
+      }
+      .pagination-info {
+        font-size: 0.78rem;
+        color: var(--gray-500);
+        font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="app-header">
+      <div class="header-inner">
+        <a href="../index.html" class="logo-wrap">
+          <div class="logo-badge"><i class="fas fa-chalkboard-teacher"></i>GV</div>
+          <div class="logo-info">
+            <div class="logo-title">Quản lý nội dung</div>
+            <div class="logo-sub" id="adminName">Giảng viên · TTHCM</div>
+          </div>
+        </a>
+        <div class="header-actions">
+          <a href="../index.html" class="btn btn-outline btn-sm"
+            ><i class="fas fa-home"></i> Về trang chủ</a
+          >
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <div class="admin-wrap">
+        <div class="admin-layout">
+          <!-- Sidebar -->
+          <div class="admin-sidebar">
+            <div class="sidebar-nav">
+              <div class="sidebar-section">Tổng quan</div>
+              <div class="sidebar-item active" onclick="showPanel('overview')">
+                <i class="fas fa-chart-pie"></i> Dashboard
+              </div>
+              <div class="sidebar-item" onclick="showPanel('results')">
+                <i class="fas fa-clipboard-list"></i> Kết quả thi
+              </div>
+
+              <div class="sidebar-section">Lớp của tôi</div>
+              <!-- Việc 4.2 (2026-08-19) — Teacher CRUD Lớp (trước Admin-only) + BXH chuyển vào đây
+                   (trước chỉ có link ra student/xep-hang.html). -->
+              <div class="sidebar-item" onclick="showPanel('lopcrud')">
+                <i class="fas fa-chalkboard"></i> Quản lý Lớp
+              </div>
+              <div class="sidebar-item" onclick="showPanel('members')">
+                <i class="fas fa-user-friends"></i> Danh sách học viên
+              </div>
+              <div class="sidebar-item" onclick="showPanel('leaderboard')">
+                <i class="fas fa-trophy"></i> Bảng xếp hạng
+              </div>
+              <div class="sidebar-item" onclick="showPanel('lopaudit')">
+                <i class="fas fa-history"></i> Nhật ký hoạt động lớp
+              </div>
+
+              <div class="sidebar-section">Nội dung</div>
+              <div class="sidebar-item" onclick="showPanel('questions')">
+                <i class="fas fa-question-circle"></i> Câu hỏi TN
+              </div>
+              <div class="sidebar-item" onclick="showPanel('oral')">
+                <i class="fas fa-comments"></i> Câu hỏi VĐ
+              </div>
+              <div class="sidebar-item" onclick="showPanel('import')">
+                <i class="fas fa-file-import"></i> Import dữ liệu
+              </div>
+              <div class="sidebar-item" onclick="showPanel('materials')">
+                <i class="fas fa-folder-open"></i> Tài liệu bài giảng
+              </div>
+
+              <div class="sidebar-section">Cá nhân</div>
+              <div class="sidebar-item" onclick="showPanel('profile')">
+                <i class="fas fa-user"></i> Hồ sơ cá nhân
+              </div>
+              <!-- Mục 1.6 (2026-08-17) — trang Teacher trước đó không có cách nào đăng xuất, phải
+                   tự xóa localStorage thủ công. Cùng khuôn mẫu nút Đăng xuất đã có ở Admin. -->
+              <div class="header-actions">
+                <button
+                  class="btn btn-outline btn-sm"
+                  onclick="signOut()"
+                  style="color: var(--red); border-color: var(--red)"
+                >
+                  <i class="fas fa-sign-out-alt"></i> Đăng xuất
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Content -->
+          <div class="admin-content">
+            <!-- ======= DASHBOARD ======= -->
+            <!-- Gap 2: đã tách hẳn khỏi bản Admin (từ Vấn đề 2 Giai đoạn 1, admin/quan-tri-he-thong.html
+            có loadAdminDashboard() + panel-overview riêng, element id khác — comment "DÙNG CHUNG" cũ ở
+            đây không còn đúng, panel-questions/panel-oral/panel-import/panel-materials bên dưới vẫn
+            dùng chung thật). Nội dung: "Lớp tôi phụ trách" — roster + Chức vụ + điểm thi thử/luyện tập
+            từng học viên + điểm TB lớp, xem loadOverview()/renderTeacherLopCard() trong admin-common.js. -->
+            <div class="panel active" id="panel-overview">
+              <div class="page-title">📊 Lớp tôi phụ trách</div>
+              <div id="teacherLopContainer">
+                <div class="empty"><i class="fas fa-spinner fa-spin"></i></div>
+              </div>
+            </div>
+
+            <!-- ======= QUESTIONS ======= -->
+            <!-- Chỉ còn ở Teacher (panel Câu hỏi TN đã bị xóa khỏi admin/quan-tri-he-thong.html — VIỆC 3) -->
+            <div class="panel" id="panel-questions">
+              <div class="page-title">❓ Ngân hàng câu hỏi trắc nghiệm</div>
+              <div class="search-row">
+                <input
+                  class="search-input"
+                  id="qSearch"
+                  placeholder="🔍 Tìm câu hỏi..."
+                  oninput="filterQuestions()"
+                />
+                <select
+                  class="search-input"
+                  id="qChapter"
+                  style="flex: 0 0 200px"
+                  onchange="filterQuestions()"
+                >
+                  <option value="">Tất cả chương</option>
+                </select>
+                <button
+                  class="btn btn-red btn-sm"
+                  onclick="showPanel('import')"
+                >
+                  <i class="fas fa-plus"></i> Thêm câu hỏi
+                </button>
+                <button
+                  class="btn btn-outline btn-sm"
+                  id="qExportWordBtn"
+                  onclick="exportSelectedQuestionsToWord()"
+                  disabled
+                >
+                  <i class="fas fa-file-word"></i> Xuất Word (<span id="qExportSelectedCount">0</span>)
+                </button>
+                <button class="btn btn-outline btn-sm" onclick="openBankExamSetModal('mcq')">
+                  <i class="fas fa-layer-group"></i> Bộ đề TN mới
+                </button>
+              </div>
+              <div
+                style="
+                  font-size: 0.78rem;
+                  color: var(--gray-500);
+                  margin-bottom: 12px;
+                "
+                id="qCount"
+              >
+                Đang tải...
+              </div>
+              <div id="questionsList"></div>
+            </div>
+
+            <!-- ======= ORAL QUESTIONS ======= -->
+            <!-- Chỉ còn ở Teacher (panel Câu hỏi VĐ đã bị xóa khỏi admin/quan-tri-he-thong.html — VIỆC 3) -->
+            <div class="panel" id="panel-oral">
+              <div class="page-title">🎤 Câu hỏi vấn đáp</div>
+              <div class="search-row">
+                <input
+                  class="search-input"
+                  id="oralSearch"
+                  placeholder="🔍 Tìm câu hỏi..."
+                  oninput="filterOralQuestions()"
+                />
+                <select
+                  class="search-input"
+                  id="oralChapterFilter"
+                  style="flex: 0 0 200px"
+                  onchange="filterOralQuestions()"
+                >
+                  <option value="">Tất cả chương</option>
+                </select>
+                <button class="btn btn-red btn-sm" onclick="openAddOralModal()">
+                  <i class="fas fa-plus"></i> Thêm câu hỏi mới
+                </button>
+                <button class="btn btn-outline btn-sm" onclick="openBankExamSetModal('oral')">
+                  <i class="fas fa-layer-group"></i> Bộ đề VĐ mới
+                </button>
+              </div>
+              <div id="oralList">
+                <div class="empty"><i class="fas fa-spinner fa-spin"></i></div>
+              </div>
+            </div>
+
+            <!-- ======= IMPORT ======= -->
+            <!-- Chỉ còn ở Teacher (panel Import đã bị xóa khỏi admin/quan-tri-he-thong.html — VIỆC 3) -->
+            <div class="panel" id="panel-import">
+              <div class="page-title">📥 Import dữ liệu câu hỏi</div>
+
+              <!-- ── IMPORT TỪ FILE (hợp nhất — thay cho 3 khối PDF/Word/Excel/Text hàng loạt +
+              Excel đơn lẻ + Word đơn lẻ trước đây; audit 2026-08-16 phát hiện chúng trùng chức
+              năng và 2 khối Excel dùng 2 bộ cột KHÁC NHAU, khiến file template thật chỉ chạy đúng
+              qua 1 trong 2 khối — hợp nhất còn 1 đường duy nhất, 1 bộ mapping duy nhất ── -->
+              <div class="card" style="border: 2px solid #bbdefb">
+                <div class="card-title" style="color: #0d47a1">
+                  <i class="fas fa-layer-group"></i> Import từ file — PDF,
+                  Word, Text
+                  <span
+                    style="
+                      font-size: 0.65rem;
+                      background: #e3f2fd;
+                      color: #1565c0;
+                      padding: 2px 8px;
+                      border-radius: 100px;
+                      margin-left: 8px;
+                      font-weight: 700;
+                    "
+                    >KHUYÊN DÙNG</span
+                  >
+                </div>
+                <p
+                  style="
+                    font-size: 0.78rem;
+                    color: var(--gray-500);
+                    margin-bottom: 10px;
+                  "
+                >
+                  Kéo thả 1 hay nhiều file vào đây — hệ thống tự nhận dạng
+                  loại file. PDF: AI tự động trích xuất câu hỏi nếu không tìm
+                  thấy định dạng "Câu X:" có sẵn. Word/Text: cần định dạng
+                  "Câu X: ..." → A./B./C./D. → ĐÁP ÁN: X, các lựa chọn phải
+                  <strong>gõ tay thành chữ</strong>, không dùng danh sách tự
+                  động (bullet/numbering) của Word.
+                </p>
+                <div id="batchImportScopeContainer" style="max-width: 360px; margin-bottom: 4px"></div>
+
+                <div class="batch-drop" id="batchDrop">
+                  <input
+                    type="file"
+                    multiple
+                    accept=".pdf,.docx,.txt"
+                    onchange="addBatchFiles(this.files)"
+                    id="batchFileInput"
+                  />
+                  <div class="batch-drop-icon">
+                    <i class="fas fa-cloud-upload-alt"></i>
+                  </div>
+                  <div class="batch-drop-title">Kéo thả nhiều file vào đây</div>
+                  <div class="batch-drop-sub">
+                    Hỗ trợ: PDF bài giảng · Word câu hỏi · Text
+                  </div>
+                </div>
+
+                <div class="batch-file-list" id="batchFileList"></div>
+
+                <div class="batch-overall" id="batchOverall">
+                  <div class="batch-overall-text" id="batchOverallText">
+                    Đang xử lý...
+                  </div>
+                  <div class="batch-overall-bar">
+                    <div
+                      class="batch-overall-fill"
+                      id="batchOverallFill"
+                      style="width: 0%"
+                    ></div>
+                  </div>
+                  <div class="batch-summary" id="batchSummary"></div>
+                </div>
+
+                <div
+                  style="
+                    display: flex;
+                    gap: 8px;
+                    flex-wrap: wrap;
+                    align-items: center;
+                  "
+                >
+                  <button
+                    class="btn btn-red"
+                    id="batchStartBtn"
+                    onclick="startBatchImport()"
+                    style="display: none"
+                  >
+                    <i class="fas fa-play"></i> Bắt đầu import
+                  </button>
+                  <button
+                    class="btn btn-outline btn-sm"
+                    onclick="clearBatchFiles()"
+                    id="batchClearBtn"
+                    style="display: none"
+                  >
+                    <i class="fas fa-times"></i> Xóa tất cả
+                  </button>
+                  <span
+                    id="batchHint"
+                    style="font-size: 0.72rem; color: var(--gray-400)"
+                    >Chọn file để bắt đầu</span
+                  >
+                </div>
+              </div>
+
+              <!-- ── C2: TRÍCH XUẤT BỘ ĐỀ LỚN (150→50 + sinh mã đề) ── -->
+              <div class="card" style="border: 2px solid #d1c4e9">
+                <div class="card-title" style="color: #5e35b1">
+                  <i class="fas fa-layer-group"></i> Trích xuất bộ đề lớn (150 câu → chọn 50, sinh nhiều mã đề)
+                </div>
+                <p style="font-size: 0.78rem; color: var(--gray-500); margin-bottom: 14px">
+                  Chọn file PDF nội dung lớn (nhiều chương/toàn bộ tài liệu) — AI sẽ trích xuất một
+                  pool câu hỏi lớn (có gán độ khó + chủ đề), sau đó chọn ra 1 tập con cân đối độ khó
+                  và sinh nhiều mã đề khác nhau từ tập con đó.
+                </p>
+
+                <div style="display: grid; gap: 10px; margin-bottom: 14px">
+                  <input class="form-input" id="poolChapter" placeholder="Chương/Phần cho pool câu hỏi" />
+                  <!-- Việc III (2026-08-20) — ẩn input file gốc (nút "Choose File" tiếng Anh của
+                  trình duyệt) bằng overlay trong suốt, cùng pattern .import-area đã dùng ở khối
+                  Import Vấn đáp — hiện tên file đã chọn bằng tiếng Việt thay thế. -->
+                  <div class="import-area" style="padding: 14px; margin-bottom: 0">
+                    <input type="file" id="poolFileInput" accept=".pdf" onchange="onPoolFileSelected(this)" />
+                    <div style="font-size: 0.85rem; color: var(--gray-600)">
+                      <i class="fas fa-file-pdf" style="color: var(--red)"></i>
+                      <span id="poolFileName">Chọn file PDF nội dung lớn...</span>
+                    </div>
+                  </div>
+                  <div style="display: flex; gap: 8px">
+                    <input class="form-input" type="number" id="poolTotalCount" min="20" max="300" value="150" style="flex: 1" placeholder="Tổng số câu muốn trích" />
+                    <button class="btn btn-red" onclick="extractLargeQuestionPool()" id="poolExtractBtn">
+                      <i class="fas fa-magic"></i> Trích xuất pool
+                    </button>
+                  </div>
+                </div>
+                <div id="poolExtractStatus" style="font-size: 0.8rem; margin-bottom: 10px; min-height: 18px"></div>
+
+                <div id="poolGenerateForm" style="display: none; border-top: 1px solid #eee; padding-top: 12px; margin-top: 4px">
+                  <div style="font-weight: 700; font-size: 0.85rem; margin-bottom: 8px">Sinh mã đề từ pool</div>
+                  <div style="display: grid; gap: 10px; margin-bottom: 10px">
+                    <input class="form-input" id="examSetTen" placeholder="Tên bộ đề (vd: Kiểm tra giữa kỳ Chương 1-3)" />
+                    <div style="display: flex; gap: 8px">
+                      <input class="form-input" type="number" id="examSetTargetCount" min="1" value="50" style="flex: 1" placeholder="Số câu muốn lấy" />
+                      <select class="form-input" id="examSetVersionCount" style="flex: 1">
+                        <option value="2">2 mã đề</option>
+                        <option value="3" selected>3 mã đề</option>
+                        <option value="4">4 mã đề</option>
+                      </select>
+                    </div>
+                  </div>
+                  <button class="btn btn-red btn-full" onclick="generateExamVersions()" id="examSetGenerateBtn">
+                    <i class="fas fa-random"></i> Sinh mã đề
+                  </button>
+                  <div id="examSetGenerateStatus" style="font-size: 0.8rem; margin-top: 8px; min-height: 18px"></div>
+                </div>
+
+                <div id="examVersionsResult" style="margin-top: 10px"></div>
+              </div>
+
+              <!-- ── Việc 2: BỘ ĐỀ ĐÃ TẠO — tồn tại qua reload trang, dùng lại GET /exam-sets có sẵn ── -->
+              <div class="card" style="border: 2px solid #c8e6c9">
+                <div class="card-title" style="color: #2e7d32">
+                  <i class="fas fa-folder-open"></i> Bộ đề đã tạo
+                  <button
+                    class="btn btn-outline btn-sm"
+                    style="margin-left: auto"
+                    onclick="loadExamSetsList()"
+                    aria-label="Làm mới danh sách bộ đề"
+                  >
+                    <i class="fas fa-sync"></i>
+                  </button>
+                </div>
+                <div id="examSetsListContainer">
+                  <div style="text-align: center; padding: 16px; color: var(--gray-400)">
+                    Đang tải...
+                  </div>
+                </div>
+              </div>
+
+              <!-- Việc 4.4 Phần B (2026-08-20) — Đề luyện tập: giáo viên gom câu hỏi CÓ SẴN theo
+              Chương thành 1 đề đặt tên, giao riêng cho Lớp — KHÁC "Bộ đề" ở trên (đó là bộ đề THI,
+              câu cố định + luồng chấm điểm Thi thử riêng). Đề luyện tập không snapshot câu — luôn
+              lấy "sống" theo đúng Chương tại thời điểm học viên vào làm, điểm ghi vào Luyện tập
+              (không phải Thi thử). -->
+              <div class="card" style="border: 2px solid #ffe0b2">
+                <div class="card-title" style="color: #e65100">
+                  <i class="fas fa-clipboard-list"></i> Đề luyện tập
+                  <button
+                    class="btn btn-outline btn-sm"
+                    style="margin-left: auto"
+                    onclick="loadMyPracticeSets()"
+                    aria-label="Làm mới danh sách đề luyện tập"
+                  >
+                    <i class="fas fa-sync"></i>
+                  </button>
+                </div>
+                <p style="font-size: 0.78rem; color: var(--gray-500); margin-bottom: 10px">
+                  Gom câu hỏi đã có trong ngân hàng theo 1 Chương thành 1 đề đặt tên, giao riêng cho
+                  Lớp — học viên Lớp đó thấy đề này ở trang Luyện tập. Câu mới xuất bản thêm vào
+                  Chương sẽ TỰ ĐỘNG xuất hiện, không cần tạo lại.
+                </p>
+                <button class="btn btn-red btn-sm" onclick="openCreatePracticeSetModal()">
+                  <i class="fas fa-plus"></i> Tạo đề luyện tập
+                </button>
+                <div id="practiceSetsListContainer" style="margin-top: 10px">
+                  <div style="text-align: center; padding: 16px; color: var(--gray-400)">
+                    Đang tải...
+                  </div>
+                </div>
+              </div>
+
+              <!-- Text paste -->
+              <div class="card">
+                <div class="card-title">
+                  <i class="fas fa-paste"></i>Dán văn bản trực tiếp
+                </div>
+                <textarea
+                  class="form-input"
+                  id="pasteArea"
+                  rows="8"
+                  placeholder="Dán nội dung câu hỏi vào đây...&#10;&#10;Câu 1: Tư tưởng HCM là gì?&#10;A. Chủ nghĩa Mác - Lênin&#10;B. Tư tưởng phương Đông&#10;C. Nho giáo&#10;D. Triết học Pháp&#10;ĐÁP ÁN: A&#10;Giải thích: Tư tưởng HCM vận dụng sáng tạo CN Mác-Lênin&#10;&#10;Câu 2: ..."
+                ></textarea>
+                <!-- Việc III (2026-08-20) — picker Lớp RIÊNG cho khối này, trước đây ngầm dùng
+                chung lựa chọn của khối "Import từ file" phía trên, không hiện gì cho GV biết đang
+                giao Lớp nào. -->
+                <div id="pasteScopeContainer" style="max-width: 360px; margin-top: 10px"></div>
+                <div style="display: flex; gap: 8px; margin-top: 10px">
+                  <input
+                    class="form-input"
+                    id="pasteChapter"
+                    placeholder="Tên chương"
+                    style="flex: 1"
+                  />
+                  <button class="btn btn-red" onclick="importPaste()">
+                    <i class="fas fa-magic"></i> Import
+                  </button>
+                </div>
+                <div
+                  id="pasteStatus"
+                  style="
+                    font-size: 0.78rem;
+                    color: var(--gray-500);
+                    margin-top: 6px;
+                  "
+                ></div>
+              </div>
+
+              <!-- Oral questions import -->
+              <div class="card">
+                <div class="card-title">
+                  <i class="fas fa-comments" style="color: #1565c0"></i>Import
+                  câu hỏi vấn đáp từ Excel
+                </div>
+                <!-- Việc III (2026-08-20) — chuyển nút tải template về đây (trước ở khối "Import từ
+                file" đã bỏ Excel cho TN, xem card phía trên) — file mẫu vẫn còn dùng vì có sheet
+                "VẤN ĐÁP" riêng cho luồng import này. -->
+                <div style="margin-bottom: 10px">
+                  <a
+                    href="../template_cau_hoi_TTHCM.xlsx"
+                    class="btn btn-outline btn-sm"
+                    id="dlTemplate"
+                  >
+                    <i class="fas fa-download"></i> Tải template Excel mẫu (Vấn đáp)
+                  </a>
+                </div>
+                <!-- Việc 4.4 Phần A (2026-08-20) -->
+                <div id="oralImportScopeContainer" style="max-width: 360px; margin-bottom: 10px"></div>
+                <div class="import-area">
+                  <input
+                    type="file"
+                    accept=".xlsx,.xls"
+                    onchange="importOralExcel(event)"
+                  />
+                  <div
+                    style="font-size: 2rem; color: #1565c0; margin-bottom: 8px"
+                  >
+                    <i class="fas fa-file-excel"></i>
+                  </div>
+                  <div style="font-weight: 700; margin-bottom: 4px">
+                    Kéo thả file Excel (Sheet "VẤN ĐÁP")
+                  </div>
+                  <div style="font-size: 0.75rem; color: var(--gray-500)">
+                    Dùng sheet VẤN ĐÁP trong template đã tải về
+                  </div>
+                </div>
+                <div
+                  id="oralImportStatus"
+                  style="
+                    font-size: 0.78rem;
+                    color: var(--gray-500);
+                    margin-top: 6px;
+                  "
+                ></div>
+              </div>
+            </div>
+
+            <!-- ======= MATERIALS ======= -->
+            <!-- DÙNG CHUNG với admin/quan-tri-he-thong.html — sửa ở đây thì nhớ sửa cả bên kia -->
+            <div class="panel" id="panel-materials">
+              <div class="page-title">📁 Tài liệu bài giảng</div>
+              <div
+                style="
+                  font-size: 0.78rem;
+                  color: var(--gray-500);
+                  margin-bottom: 16px;
+                "
+              >
+                Tải lên tài liệu PDF để học viên có thể xem trong trang Giảng
+                bài. Tài liệu sẽ hiển thị cho tất cả học viên.
+              </div>
+
+              <!-- Upload card -->
+              <div class="card" style="border: 2px solid #c8e6c9">
+                <div class="card-title" style="color: #2e7d32">
+                  <i class="fas fa-cloud-upload-alt"></i> Tải lên tài liệu mới
+                </div>
+
+                <div style="display: grid; gap: 10px; margin-bottom: 14px">
+                  <input
+                    class="form-input"
+                    id="matTitle"
+                    placeholder="Tên tài liệu VD: Chương 1 - Khái niệm và nguồn gốc TTHCM"
+                  />
+                  <div style="display: flex; gap: 8px">
+                    <input
+                      class="form-input"
+                      id="matChapter"
+                      placeholder="Chương tương ứng VD: Chương 1"
+                      style="flex: 1"
+                    />
+                    <input
+                      class="form-input"
+                      id="matDesc"
+                      placeholder="Mô tả ngắn (không bắt buộc)"
+                      style="flex: 2"
+                    />
+                  </div>
+                </div>
+
+                <div class="import-area" id="matUploadZone">
+                  <input
+                    type="file"
+                    accept=".pdf"
+                    id="matFileInput"
+                    onchange="handleMaterialUpload(event)"
+                  />
+                  <div
+                    style="font-size: 2rem; color: #2e7d32; margin-bottom: 8px"
+                  >
+                    <i class="fas fa-file-pdf"></i>
+                  </div>
+                  <div style="font-weight: 700; margin-bottom: 4px">
+                    Kéo thả hoặc nhấn để chọn file PDF
+                  </div>
+                  <div style="font-size: 0.75rem; color: var(--gray-500)">
+                    Hỗ trợ file PDF · Tối đa 50MB
+                  </div>
+                </div>
+                <div class="import-prog" id="matProg">
+                  <div
+                    class="import-prog-fill"
+                    id="matProgFill"
+                    style="width: 0%"
+                  ></div>
+                </div>
+                <div
+                  id="matUploadStatus"
+                  style="font-size: 0.78rem; margin-top: 8px"
+                ></div>
+                <div
+                  id="matUploadAiPrompt"
+                  style="
+                    display: none;
+                    align-items: center;
+                    gap: 10px;
+                    margin-top: 10px;
+                    padding: 10px 12px;
+                    background: #ede7f6;
+                    border-radius: 10px;
+                  "
+                >
+                  <i class="fas fa-wand-magic-sparkles" style="color: #5e35b1; font-size: 1.1rem"></i>
+                  <div style="flex: 1; font-size: 0.78rem; color: #5e35b1">
+                    Tạo câu hỏi kiểm tra (TN/TL) từ tài liệu vừa tải?
+                  </div>
+                  <button class="btn btn-sm" style="background: #5e35b1; color: white; border: none" onclick="openGenerateExamModalForLastUpload()">
+                    <i class="fas fa-wand-magic-sparkles"></i> Tạo câu hỏi
+                  </button>
+                </div>
+              </div>
+
+              <!-- Materials list -->
+              <div class="card" style="margin-top: 14px">
+                <div class="card-title">
+                  <i class="fas fa-list"></i> Danh sách tài liệu đã upload
+                  <button
+                    class="btn btn-outline btn-sm"
+                    style="margin-left: auto"
+                    onclick="loadMaterials()"
+                    aria-label="Làm mới danh sách tài liệu"
+                  >
+                    <i class="fas fa-sync"></i>
+                  </button>
+                </div>
+                <div id="matList">
+                  <div
+                    style="
+                      text-align: center;
+                      padding: 24px;
+                      color: var(--gray-400);
+                    "
+                  >
+                    Đang tải...
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- ======= LỚP CỦA TÔI: Quản lý Lớp (Việc 4.2, 2026-08-19) — Tạo/Đổi tên/Xóa (lớp
+                 rỗng), trước đây hoàn toàn Admin-only. ======= -->
+            <div class="panel" id="panel-lopcrud">
+              <div class="page-title">🏫 Quản lý Lớp</div>
+              <div style="margin-bottom: 12px">
+                <button class="btn btn-red btn-sm" onclick="openCreateLopModal()">
+                  <i class="fas fa-plus"></i> Tạo lớp mới
+                </button>
+              </div>
+              <div id="lopCrudContent"><div class="empty"><i class="fas fa-spinner fa-spin"></i></div></div>
+            </div>
+
+            <!-- ======= LỚP CỦA TÔI: Bảng xếp hạng (Việc 4.2) — trước chỉ có link ra
+                 student/xep-hang.html, giờ nhúng thẳng trong Quản lý nội dung. ======= -->
+            <div class="panel" id="panel-leaderboard">
+              <div class="page-title">🏆 Bảng xếp hạng</div>
+              <div id="leaderboardLopSelectWrap" style="margin-bottom: 12px; display: none">
+                <select class="search-input" id="leaderboardLopSelect" onchange="onLeaderboardLopChange()" style="max-width: 320px"></select>
+              </div>
+              <div id="leaderboardContent"><div class="empty"><i class="fas fa-spinner fa-spin"></i></div></div>
+            </div>
+
+            <!-- ======= LỚP CỦA TÔI: Danh sách thành viên (Gap 2 mục 2) ======= -->
+            <div class="panel" id="panel-members">
+              <div class="page-title">👥 Danh sách học viên</div>
+              <div id="membersLopSelectWrap" style="margin-bottom: 12px; display: none">
+                <select class="search-input" id="membersLopSelect" onchange="onMembersLopChange()" style="max-width: 320px"></select>
+              </div>
+              <div id="membersContent"><div class="empty"><i class="fas fa-spinner fa-spin"></i></div></div>
+            </div>
+
+            <!-- ======= LỚP CỦA TÔI: Nhật ký hoạt động lớp (Gap 2 mục 3) ======= -->
+            <div class="panel" id="panel-lopaudit">
+              <div class="page-title">🕘 Nhật ký hoạt động lớp</div>
+              <div id="lopauditLopSelectWrap" style="margin-bottom: 12px; display: none">
+                <select class="search-input" id="lopauditLopSelect" onchange="onLopAuditLopChange()" style="max-width: 320px"></select>
+              </div>
+              <div id="lopauditContent"><div class="empty"><i class="fas fa-spinner fa-spin"></i></div></div>
+            </div>
+
+            <!-- ======= RESULTS ======= -->
+            <!-- DÙNG CHUNG với admin/quan-tri-he-thong.html — sửa ở đây thì nhớ sửa cả bên kia -->
+            <div class="panel" id="panel-results">
+              <div class="page-title">📋 Kết quả thi</div>
+              <div class="card" style="font-size: 0.82rem; color: var(--gray-600);">
+                <i class="fas fa-info-circle"></i>
+                Xem kết quả tổng hợp theo từng học viên chưa được hỗ trợ ở kiến trúc microservices
+                hiện tại (cần 1 endpoint tổng hợp riêng ở quiz-service/progress-service, chưa xây
+                dựng). Học viên có thể tự xem kết quả của mình ở trang
+                <a href="../student/tien-do.html">Tiến độ</a> và <a href="../student/xep-hang.html">Bảng xếp hạng</a>.
+              </div>
+            </div>
+
+            <!-- ======= HỒ SƠ CÁ NHÂN — form sửa hồ sơ ngay trong trang, không điều hướng đi đâu
+            khác nữa (thay cho card "Mở trang Cài đặt riêng" cũ; gộp luôn "Cài đặt" thành mục này vì
+            Teacher không có nội dung Cài đặt hệ thống nào khác, phần quản trị hệ thống thật nằm ở
+            admin/quan-tri-he-thong.html). DÙNG CHUNG với admin/quan-tri-he-thong.html — sửa ở đây
+            thì nhớ sửa cả bên kia. JS nằm trong admin-common.js (dùng chung thật). ======= -->
+            <div class="panel" id="panel-profile">
+              <div class="page-title">👤 Hồ sơ cá nhân</div>
+              <div class="card" style="text-align: center; padding: 24px 20px">
+                <div style="position: relative; width: 88px; height: 88px; margin: 0 auto 12px">
+                  <img
+                    id="profileAvatarImg"
+                    alt="Avatar"
+                    style="
+                      width: 88px;
+                      height: 88px;
+                      border-radius: 50%;
+                      object-fit: cover;
+                      display: none;
+                    "
+                  />
+                  <div
+                    id="profileAvatarPlaceholder"
+                    style="
+                      width: 88px;
+                      height: 88px;
+                      border-radius: 50%;
+                      background: linear-gradient(135deg, var(--red-dark), var(--red));
+                      display: flex;
+                      align-items: center;
+                      justify-content: center;
+                      font-size: 2.2rem;
+                      color: white;
+                    "
+                  >
+                    <i class="fas fa-user"></i>
+                  </div>
+                  <button
+                    class="btn btn-outline btn-sm"
+                    onclick="document.getElementById('profileAvatarInput').click()"
+                    style="
+                      position: absolute;
+                      bottom: 0;
+                      right: 0;
+                      width: 30px;
+                      height: 30px;
+                      border-radius: 50%;
+                      padding: 0;
+                      background: white;
+                    "
+                    aria-label="Đổi avatar"
+                  >
+                    <i class="fas fa-camera" style="font-size: 0.75rem"></i>
+                  </button>
+                  <input
+                    type="file"
+                    id="profileAvatarInput"
+                    accept="image/png,image/jpeg,image/webp"
+                    style="display: none"
+                    onchange="onProfileAvatarSelected(this.files[0])"
+                  />
+                </div>
+                <div id="profileAvatarStatus" style="font-size: 0.72rem; min-height: 16px; margin-bottom: 8px"></div>
+
+                <div class="form-group" style="text-align: left">
+                  <label class="form-label">Họ tên</label>
+                  <input class="form-input" id="profileNameInput" />
+                </div>
+                <!-- Việc 3.1 (2026-08-19) — chỉ hiện cho Teacher (Admin không có gì thêm), xem
+                     renderProfilePanel() trong admin-common.js. -->
+                <div class="form-group" id="profilePhoneGroup" style="text-align: left; display: none">
+                  <label class="form-label">Số điện thoại</label>
+                  <input class="form-input" id="profilePhoneInput" type="tel" placeholder="09xxxxxxxx" />
+                </div>
+                <div class="form-group" id="profileBoMonKhoaGroup" style="text-align: left; display: none">
+                  <label class="form-label">Bộ môn / Khoa</label>
+                  <input class="form-input" id="profileBoMonKhoaInput" type="text" placeholder="VD: Khoa Công nghệ thông tin" />
+                </div>
+                <button class="btn btn-red btn-full" id="profileSaveNameBtn" onclick="saveProfileName()">
+                  Lưu thay đổi
+                </button>
+                <div id="profileSaveMsg" style="font-size: 0.78rem; margin-top: 8px; display: none"></div>
+
+                <div style="text-align: left; margin-top: 20px; border-top: 1px solid var(--gray-100); padding-top: 14px">
+                  <div style="display: flex; justify-content: space-between; padding: 6px 0">
+                    <span style="font-size: 0.78rem; color: var(--gray-500)">Email</span>
+                    <span style="font-size: 0.82rem; font-weight: 600" id="profileEmailValue">—</span>
+                  </div>
+                  <div style="display: flex; justify-content: space-between; padding: 6px 0">
+                    <span style="font-size: 0.78rem; color: var(--gray-500)">Lớp / Khóa</span>
+                    <span style="font-size: 0.82rem; font-weight: 600" id="profileLopKhoaValue">—</span>
+                  </div>
+                  <div style="display: flex; justify-content: space-between; align-items: center; padding: 6px 0">
+                    <span style="font-size: 0.78rem; color: var(--gray-500)">Chức vụ</span>
+                    <span id="profileChucVuValue">—</span>
+                  </div>
+                </div>
+                <div style="font-size: 0.7rem; color: var(--gray-400); margin-top: 12px">
+                  Email, Lớp/Khóa, Chức vụ chỉ đọc — liên hệ Admin hoặc giáo viên chủ nhiệm để thay đổi.
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Thêm thành viên vào lớp (Gap 2 mục 2) -->
+    <div class="modal" id="addMemberModal" aria-hidden="true">
+      <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="addMemberModalTitle">
+        <div class="modal-header">
+          <h3 id="addMemberModalTitle">Thêm thành viên vào lớp</h3>
+          <button class="modal-close" onclick="closeModal('addMemberModal')" aria-label="Đóng">
+            ×
+          </button>
+        </div>
+        <div class="modal-body">
+          <div class="form-group">
+            <label class="form-label">Tìm học viên theo email (tối thiểu 3 ký tự)</label>
+            <input
+              class="form-input"
+              id="addMemberSearchInput"
+              placeholder="vd: student@demo.tthcm"
+              oninput="onAddMemberSearchInput()"
+            />
+          </div>
+          <div id="addMemberSearchResults" style="font-size: 0.82rem"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Việc 4.2 (2026-08-19) — Tạo Lớp mới. Chọn Khóa có sẵn (Teacher không tạo được Khóa mới,
+         vẫn Admin-only) + tên Lớp. Tạo xong tự động thành GV chủ nhiệm (xử lý ở backend). -->
+    <!-- Việc 4.4 Phần B (2026-08-20) — Tạo Đề luyện tập. -->
+    <div class="modal" id="createPracticeSetModal" aria-hidden="true">
+      <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="createPracticeSetModalTitle">
+        <div class="modal-header">
+          <h3 id="createPracticeSetModalTitle">Tạo đề luyện tập</h3>
+          <button class="modal-close" onclick="closeModal('createPracticeSetModal')" aria-label="Đóng">
+            ×
+          </button>
+        </div>
+        <div class="modal-body">
+          <div class="form-group">
+            <label class="form-label">Tên đề *</label>
+            <input class="form-input" id="practiceSetTenInput" placeholder="VD: Ôn tập giữa kỳ Chương 1" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Chương *</label>
+            <select class="form-input" id="practiceSetChapterSelect">
+              <option value="">Đang tải danh sách chương...</option>
+            </select>
+          </div>
+          <div id="practiceSetScopeContainer"></div>
+          <div style="font-size: 0.72rem; color: var(--gray-500); margin-bottom: 10px">
+            * Bắt buộc chọn ít nhất 1 Lớp — đề luyện tập chỉ dùng để giao riêng theo lớp.
+          </div>
+          <div id="createPracticeSetMsg" style="font-size: 0.78rem; color: var(--red); margin-bottom: 8px; display: none"></div>
+          <button class="btn btn-red btn-full" id="createPracticeSetSaveBtn" onclick="saveCreatePracticeSet()">
+            <i class="fas fa-save"></i> Tạo đề
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal" id="createLopModal" aria-hidden="true">
+      <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="createLopModalTitle">
+        <div class="modal-header">
+          <h3 id="createLopModalTitle">Tạo lớp mới</h3>
+          <button class="modal-close" onclick="closeModal('createLopModal')" aria-label="Đóng">
+            ×
+          </button>
+        </div>
+        <div class="modal-body">
+          <div class="form-group">
+            <label class="form-label">Khóa</label>
+            <select class="form-input" id="createLopKhoaSelect"></select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Tên lớp</label>
+            <input class="form-input" id="createLopTenInput" placeholder="VD: CNTT2" />
+          </div>
+          <div id="createLopMsg" style="font-size: 0.78rem; color: var(--red); margin-bottom: 8px; display: none"></div>
+          <button class="btn btn-red btn-full" id="createLopSaveBtn" onclick="saveCreateLop()">
+            Tạo lớp
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Việc 4.2 — Đổi tên Lớp. -->
+    <div class="modal" id="renameLopModal" aria-hidden="true">
+      <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="renameLopModalTitle">
+        <div class="modal-header">
+          <h3 id="renameLopModalTitle">Đổi tên lớp</h3>
+          <button class="modal-close" onclick="closeModal('renameLopModal')" aria-label="Đóng">
+            ×
+          </button>
+        </div>
+        <div class="modal-body">
+          <div class="form-group">
+            <label class="form-label">Tên lớp mới</label>
+            <input class="form-input" id="renameLopTenInput" />
+          </div>
+          <div id="renameLopMsg" style="font-size: 0.78rem; color: var(--red); margin-bottom: 8px; display: none"></div>
+          <button class="btn btn-red btn-full" id="renameLopSaveBtn" onclick="saveRenameLop()">
+            Lưu tên mới
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Add oral question modal -->
+    <!-- DÙNG CHUNG với admin/quan-tri-he-thong.html — sửa ở đây thì nhớ sửa cả bên kia -->
+    <div class="modal" id="oralModal" aria-hidden="true">
+      <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="oralModalTitle">
+        <div class="modal-header">
+          <h3 id="oralModalTitle">Thêm câu hỏi vấn đáp</h3>
+          <button class="modal-close" onclick="closeModal('oralModal')" aria-label="Đóng">
+            ×
+          </button>
+        </div>
+        <div class="modal-body">
+          <div class="form-group">
+            <label class="form-label">Chương/Phần *</label
+            ><input
+              class="form-input"
+              id="oral-chapter"
+              placeholder="VD: Chương 1"
+            />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Câu hỏi *</label
+            ><textarea
+              class="form-input"
+              id="oral-q"
+              rows="3"
+              placeholder="Nhập câu hỏi vấn đáp..."
+            ></textarea>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Đáp án chuẩn *</label
+            ><textarea
+              class="form-input"
+              id="oral-a"
+              rows="4"
+              placeholder="Nhập đáp án chuẩn để AI tham khảo khi chấm..."
+            ></textarea>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Độ khó</label>
+            <select class="form-input" id="oral-diff">
+              <option value="1">1 - Dễ</option>
+              <option value="2" selected>2 - Trung bình</option>
+              <option value="3">3 - Khó</option>
+            </select>
+          </div>
+          <!-- Việc 4.4 Phần A (2026-08-20) -->
+          <div id="oralAddScopeContainer"></div>
+          <button class="btn btn-red btn-full" onclick="saveOralQuestion()">
+            <i class="fas fa-save"></i> Lưu câu hỏi
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- File này dùng để làm gì? (audit 2026-08-16 mục 1) — hiện ngay sau khi thêm file
+    Word/PDF/Text vào panel Import, trước khi xử lý. Excel không hỏi (luôn là câu hỏi có sẵn theo
+    template, xem addBatchFiles()). -->
+    <div class="modal" id="importPurposeModal" aria-hidden="true">
+      <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="importPurposeTitle" style="max-width: 560px">
+        <div class="modal-header">
+          <h3 id="importPurposeTitle">File này dùng để làm gì?</h3>
+          <button class="modal-close" onclick="cancelImportPurposeModal()" aria-label="Đóng">
+            ×
+          </button>
+        </div>
+        <div class="modal-body">
+          <div id="importPurposeFileList" style="font-size: 0.78rem; color: var(--gray-500); margin-bottom: 14px"></div>
+          <div style="display: grid; gap: 10px">
+            <div class="card" style="cursor: pointer; border: 2px solid #bbdefb; margin: 0" onclick="chooseImportPurposeLiteral()">
+              <div style="font-weight: 700; margin-bottom: 4px">
+                <i class="fas fa-list-check" style="color: #1565c0"></i> 📋 File đã có sẵn câu hỏi soạn theo mẫu
+              </div>
+              <div style="font-size: 0.76rem; color: var(--gray-500)">
+                Đọc trực tiếp câu hỏi có sẵn trong file (định dạng "Câu X:" → A./B./C./D. → ĐÁP ÁN: X) — giữ nguyên luồng import hiện tại.
+              </div>
+            </div>
+            <div class="card" style="cursor: pointer; border: 2px solid #d1c4e9; margin: 0" onclick="chooseImportPurposeAi()">
+              <div style="font-weight: 700; margin-bottom: 4px">
+                <i class="fas fa-wand-magic-sparkles" style="color: #5e35b1"></i> 🤖 Dùng AI đọc nội dung, tự sinh câu hỏi
+              </div>
+              <div style="font-size: 0.76rem; color: var(--gray-500)">
+                Dùng khi file là tài liệu/bài giảng (chưa có sẵn câu hỏi) — AI đọc và soạn câu hỏi để bạn duyệt/sửa trước khi lưu.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sinh đề bằng AI (audit C1) — gắn theo từng Material trong panel Tài liệu bài giảng -->
+    <div class="modal" id="examGenModal" aria-hidden="true">
+      <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="examGenTitle" style="max-width: 720px">
+        <div class="modal-header">
+          <h3 id="examGenTitle">Sinh đề bằng AI</h3>
+          <button class="modal-close" onclick="closeModal('examGenModal'); aiSourceQueue = [];" aria-label="Đóng">
+            ×
+          </button>
+        </div>
+        <div class="modal-body">
+          <div class="form-group">
+            <label class="form-label">Chương/Phần *</label>
+            <input class="form-input" id="examGenChapter" placeholder="VD: Chương 1" />
+          </div>
+          <div style="display: flex; gap: 10px; margin-bottom: 12px">
+            <div class="form-group" style="flex: 1; margin-bottom: 0">
+              <label class="form-label">Số câu trắc nghiệm (0 hoặc 10-15)</label>
+              <input class="form-input" type="number" id="examGenMcqCount" min="0" max="15" value="12" />
+            </div>
+            <div class="form-group" style="flex: 1; margin-bottom: 0">
+              <label class="form-label">Số câu tự luận (0 hoặc 1-2)</label>
+              <input class="form-input" type="number" id="examGenEssayCount" min="0" max="2" value="1" />
+            </div>
+          </div>
+          <button class="btn btn-red btn-full" id="examGenRunBtn" onclick="runGenerateExamSet()">
+            <i class="fas fa-wand-magic-sparkles"></i> Sinh câu hỏi
+          </button>
+          <div id="examGenStatus" style="font-size: 0.8rem; margin-top: 8px; min-height: 18px"></div>
+          <div
+            style="
+              font-size: 0.72rem;
+              color: #e65100;
+              background: #fff3e0;
+              padding: 6px 10px;
+              border-radius: 8px;
+              margin-top: 6px;
+              display: none;
+            "
+            id="examGenPublishNote"
+          >
+            <i class="fas fa-info-circle"></i> Câu hỏi AI sinh sẽ được lưu ở trạng thái
+            <strong>"Chưa xuất bản"</strong> — học viên chưa thấy được cho tới khi bạn xuất bản
+            thủ công trong panel Câu hỏi TN.
+          </div>
+          <div id="examGenCandidates" style="margin-top: 8px; max-height: 50vh; overflow-y: auto"></div>
+          <div id="examGenScopeContainer" style="margin-top: 10px"></div>
+          <button
+            class="btn btn-red btn-full"
+            id="examGenSaveBtn"
+            style="display: none; margin-top: 10px"
+            onclick="saveSelectedExamQuestions()"
+          >
+            <i class="fas fa-save"></i> Lưu các câu đã chọn
+          </button>
+          <button
+            class="btn btn-outline btn-full"
+            id="examGenSaveExportBtn"
+            style="display: none; margin-top: 8px"
+            onclick="saveAndExportSelectedExamQuestions()"
+          >
+            <i class="fas fa-file-word"></i> Lưu & Xuất Word
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Việc 5 (2026-08-16) — "Bộ đề TN mới"/"Bộ đề VĐ mới" từ ngân hàng có sẵn (KHÔNG sinh AI
+    mới). 1 modal dùng chung cho cả 2 loại (openBankExamSetModal('mcq'|'oral')) — nguồn TN chỉ lấy
+    câu ĐÃ XUẤT BẢN (isPublishedForPractice=true, tránh lộ câu chưa duyệt qua đường vòng); nguồn VĐ
+    lấy toàn bộ ngân hàng (OralQuestion không có publish-gate, đã xác nhận từ trước). -->
+    <div class="modal" id="bankExamSetModal" aria-hidden="true">
+      <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="bankExamSetTitle">
+        <div class="modal-header">
+          <h3 id="bankExamSetTitle">Bộ đề mới từ ngân hàng</h3>
+          <button class="modal-close" onclick="closeModal('bankExamSetModal')" aria-label="Đóng">
+            ×
+          </button>
+        </div>
+        <div class="modal-body">
+          <div id="bankExamSetPoolInfo" style="font-size: 0.78rem; color: var(--gray-500); margin-bottom: 10px"></div>
+          <div class="form-group">
+            <label class="form-label">Tên bộ đề</label>
+            <input class="form-input" id="bankExamSetTen" placeholder="VD: Kiểm tra giữa kỳ Chương 1" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Chương</label>
+            <select class="form-input" id="bankExamSetChapter">
+              <option value="">Tất cả chương</option>
+            </select>
+          </div>
+          <div style="display: flex; gap: 10px; margin-bottom: 12px">
+            <div class="form-group" style="flex: 1; margin-bottom: 0">
+              <label class="form-label">Số câu (<span id="bankExamSetCountHint">25-50</span>)</label>
+              <input class="form-input" type="number" id="bankExamSetCount" min="25" max="50" value="25" />
+            </div>
+            <div class="form-group" style="flex: 1; margin-bottom: 0">
+              <label class="form-label">Số mã đề</label>
+              <select class="form-input" id="bankExamSetVersionCount">
+                <option value="2">2 mã đề</option>
+                <option value="3" selected>3 mã đề</option>
+                <option value="4">4 mã đề</option>
+              </select>
+            </div>
+          </div>
+          <div id="bankExamSetScopeContainer" style="margin-bottom: 10px"></div>
+          <button class="btn btn-red btn-full" id="bankExamSetSubmitBtn" onclick="submitBankExamSet()">
+            <i class="fas fa-layer-group"></i> Tạo bộ đề
+          </button>
+          <div id="bankExamSetStatus" style="font-size: 0.8rem; margin-top: 8px; min-height: 18px"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Việc 8 (2026-08-16) — sửa lại Phạm vi hiển thị của 1 câu hỏi/mã đề ĐÃ CÓ. Dùng chung cho
+    cả câu hỏi TN (loại "question") và mã đề (loại "examVersion") — xem openEditLopVisibilityModal. -->
+    <div class="modal" id="editLopVisibilityModal" aria-hidden="true">
+      <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="editLopVisibilityTitle">
+        <div class="modal-header">
+          <h3 id="editLopVisibilityTitle">Sửa phạm vi hiển thị</h3>
+          <button class="modal-close" onclick="closeModal('editLopVisibilityModal')" aria-label="Đóng">×</button>
+        </div>
+        <div class="modal-body">
+          <div id="editLopVisibilityScopeContainer"></div>
+          <button class="btn btn-red btn-full" id="editLopVisibilitySaveBtn" onclick="saveLopVisibilityEdit()">
+            <i class="fas fa-save"></i> Lưu phạm vi
+          </button>
+          <div id="editLopVisibilityStatus" style="font-size: 0.8rem; margin-top: 8px; min-height: 18px"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <!-- ?v= bump mỗi lần sửa admin-common.js — file không qua build/bundler nên không có
+    content-hash tự động; không bump thì trình duyệt (và cả server tĩnh không gửi Cache-Control)
+    có thể tiếp tục phục vụ bản JS cũ trong lúc HTML đã đổi, gây lỗi kiểu "phần tử DOM không tồn
+    tại" (JS cũ tham chiếu id đã bị xóa khỏi HTML mới) — xem sự cố Gap 2 2026-08-14. -->
+    <script src="../js/shared/admin-common.js?v=20260820d"></script>
+    <script>
+      let me = null; // { id, email, name, role, ... } — session user
+
+      async function init() {
+        if (!requireAuth()) return;
+        const session = getSession();
+        me = session.user;
+
+        if (me.role !== "Teacher") {
+          if (me.role === "Admin") {
+            window.location = "../admin/quan-tri-he-thong.html";
+          } else {
+            alert("⚠️ Bạn không có quyền truy cập trang này!\nChỉ Giảng viên mới được vào đây.");
+            window.location = "../index.html";
+          }
+          return;
+        }
+        document.getElementById("adminName").textContent = `${me.name} · Giảng viên`;
+
+        loadOverview();
+        loadQuestions();
+        loadOralQuestions();
+      }
+
+      // ════════════════════════════════════════════
+      // VIỆC 4.2 (2026-08-19) — QUẢN LÝ LỚP (Tạo/Đổi tên/Xóa lớp rỗng), trước đây Admin-only.
+      // Teacher-only, không đặt trong admin-common.js — xem comment ở showPanel() dispatch.
+      // ════════════════════════════════════════════
+
+      let lopCrudList = [];
+
+      async function loadLopCrud() {
+        const content = document.getElementById("lopCrudContent");
+        content.innerHTML = '<div class="empty"><i class="fas fa-spinner fa-spin"></i></div>';
+        try {
+          lopCrudList = await authListMyLop();
+        } catch (err) {
+          content.innerHTML = `<div class="empty">Lỗi tải danh sách lớp: ${err.message}</div>`;
+          return;
+        }
+
+        if (!lopCrudList.length) {
+          content.innerHTML = `<div class="empty">Bạn chưa chủ nhiệm lớp nào — bấm "Tạo lớp mới" ở trên để bắt đầu.</div>`;
+          return;
+        }
+
+        content.innerHTML = `
+          <table class="data-table">
+            <thead><tr><th>Tên lớp</th><th style="text-align:right">Thao tác</th></tr></thead>
+            <tbody>
+              ${lopCrudList
+                .map(
+                  (l) => `
+                <tr>
+                  <td>${l.ten}</td>
+                  <td style="text-align:right; white-space: nowrap;">
+                    <button class="btn btn-outline btn-sm" onclick="openRenameLopModal('${l.id}', '${l.ten.replace(/'/g, "\\'")}')">
+                      <i class="fas fa-pen"></i> Đổi tên
+                    </button>
+                    <button class="btn btn-outline btn-sm" style="color: var(--red); border-color: var(--red)" onclick="deleteLopWithConfirm('${l.id}', '${l.ten.replace(/'/g, "\\'")}')">
+                      <i class="fas fa-trash"></i> Xóa
+                    </button>
+                  </td>
+                </tr>`,
+                )
+                .join("")}
+            </tbody>
+          </table>`;
+      }
+
+      async function openCreateLopModal() {
+        document.getElementById("createLopMsg").style.display = "none";
+        document.getElementById("createLopTenInput").value = "";
+        const sel = document.getElementById("createLopKhoaSelect");
+        sel.innerHTML = `<option value="">Đang tải...</option>`;
+        openModal("createLopModal");
+        try {
+          const khoaList = await authListKhoa();
+          if (!khoaList.length) {
+            sel.innerHTML = `<option value="">-- Chưa có Khóa nào, liên hệ Admin --</option>`;
+            return;
+          }
+          sel.innerHTML = khoaList.map((k) => `<option value="${k.id}">${k.ten}</option>`).join("");
+        } catch (err) {
+          sel.innerHTML = `<option value="">Lỗi tải danh sách khóa</option>`;
+        }
+      }
+
+      async function saveCreateLop() {
+        const khoaId = document.getElementById("createLopKhoaSelect").value;
+        const ten = document.getElementById("createLopTenInput").value.trim();
+        const msg = document.getElementById("createLopMsg");
+        msg.style.display = "none";
+
+        if (!khoaId || !ten) {
+          msg.textContent = "Vui lòng chọn Khóa và nhập tên lớp.";
+          msg.style.display = "block";
+          return;
+        }
+
+        const btn = document.getElementById("createLopSaveBtn");
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Đang tạo...';
+        try {
+          await authCreateLop(ten, khoaId);
+          closeModal("createLopModal");
+          await loadLopCrud();
+          showToast("✓ Đã tạo lớp — bạn là GV chủ nhiệm", "success");
+        } catch (err) {
+          msg.textContent = "Lỗi: " + err.message;
+          msg.style.display = "block";
+        } finally {
+          btn.disabled = false;
+          btn.innerHTML = "Tạo lớp";
+        }
+      }
+
+      let renameLopTargetId = null;
+
+      function openRenameLopModal(lopId, currentTen) {
+        renameLopTargetId = lopId;
+        document.getElementById("renameLopTenInput").value = currentTen;
+        document.getElementById("renameLopMsg").style.display = "none";
+        openModal("renameLopModal");
+      }
+
+      async function saveRenameLop() {
+        const ten = document.getElementById("renameLopTenInput").value.trim();
+        const msg = document.getElementById("renameLopMsg");
+        msg.style.display = "none";
+        if (!ten) {
+          msg.textContent = "Tên lớp không được để trống.";
+          msg.style.display = "block";
+          return;
+        }
+
+        const btn = document.getElementById("renameLopSaveBtn");
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Đang lưu...';
+        try {
+          await authUpdateLop(renameLopTargetId, ten);
+          closeModal("renameLopModal");
+          await loadLopCrud();
+          showToast("✓ Đã đổi tên lớp", "success");
+        } catch (err) {
+          msg.textContent = "Lỗi: " + err.message;
+          msg.style.display = "block";
+        } finally {
+          btn.disabled = false;
+          btn.innerHTML = "Lưu tên mới";
+        }
+      }
+
+      async function deleteLopWithConfirm(lopId, ten) {
+        if (!confirm(`Xóa lớp "${ten}"? Chỉ xóa được nếu lớp KHÔNG còn học viên nào.`)) return;
+        try {
+          await authDeleteLop(lopId);
+          await loadLopCrud();
+          showToast("✓ Đã xóa lớp", "success");
+        } catch (err) {
+          // 409 Conflict khi lớp còn học viên — thông báo rõ nguyên nhân thay vì lỗi chung chung.
+          showToast(
+            err.code === "CONFLICT"
+              ? `Không thể xóa "${ten}" — lớp còn học viên. Chuyển học viên sang lớp khác trước.`
+              : "Lỗi: " + err.message,
+            "error",
+          );
+        }
+      }
+
+      // ════════════════════════════════════════════
+      // VIỆC 4.4 PHẦN B (2026-08-20) — ĐỀ LUYỆN TẬP: giáo viên gom câu hỏi có sẵn theo Chương
+      // thành 1 đề đặt tên, giao riêng theo Lớp. Picker Lớp tái dùng scopePickerHtml/initScopePicker
+      // (admin-common.js, Việc 8) nhưng BẮT BUỘC chọn ≥1 Lớp (validate ở đây + backend) — khác mọi
+      // nơi khác dùng picker này (ở đó "Toàn hệ thống" là lựa chọn hợp lệ).
+      // ════════════════════════════════════════════
+
+      async function openCreatePracticeSetModal() {
+        document.getElementById("practiceSetTenInput").value = "";
+        document.getElementById("createPracticeSetMsg").style.display = "none";
+        const sel = document.getElementById("practiceSetChapterSelect");
+        sel.innerHTML = `<option value="">Đang tải danh sách chương...</option>`;
+
+        const scopeContainer = document.getElementById("practiceSetScopeContainer");
+        if (!scopeContainer.innerHTML) {
+          scopeContainer.innerHTML = scopePickerHtml("practiceSetScope", "Giao cho Lớp *");
+        }
+        // Đề luyện tập không có lựa chọn "Toàn hệ thống" — ẩn hẳn radio đó, chỉ còn 1 chế độ
+        // "Chỉ Lớp cụ thể" luôn hiện sẵn danh sách chọn (khác mọi nơi khác dùng picker này).
+        openModal("createPracticeSetModal");
+        await initScopePicker("practiceSetScope");
+        const allModeLabel = document.querySelector(`input[name="practiceSetScopeMode"][value="all"]`)?.closest("label");
+        if (allModeLabel) allModeLabel.style.display = "none";
+        const lopRadio = document.querySelector(`input[name="practiceSetScopeMode"][value="lop"]`);
+        if (lopRadio) {
+          lopRadio.checked = true;
+          toggleScopePickerMode("practiceSetScope");
+        }
+
+        try {
+          const chapters = await listPracticeSetChapters();
+          sel.innerHTML = chapters.length
+            ? chapters.map((c) => `<option value="${c.chapter}">${c.chapter} (${c.publishedQuestionCount} câu)</option>`).join("")
+            : `<option value="">Chưa có chương nào đã xuất bản câu hỏi</option>`;
+        } catch (err) {
+          sel.innerHTML = `<option value="">Lỗi tải danh sách chương</option>`;
+        }
+      }
+
+      async function saveCreatePracticeSet() {
+        const ten = document.getElementById("practiceSetTenInput").value.trim();
+        const chapter = document.getElementById("practiceSetChapterSelect").value;
+        const lopIds = getScopePickerLopIds("practiceSetScope");
+        const msg = document.getElementById("createPracticeSetMsg");
+        msg.style.display = "none";
+
+        if (!ten || !chapter) {
+          msg.textContent = "Vui lòng nhập Tên đề và chọn Chương.";
+          msg.style.display = "block";
+          return;
+        }
+        if (!lopIds.length) {
+          msg.textContent = "Vui lòng chọn ít nhất 1 Lớp để giao đề.";
+          msg.style.display = "block";
+          return;
+        }
+
+        const btn = document.getElementById("createPracticeSetSaveBtn");
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Đang tạo...';
+        try {
+          await createPracticeSet(ten, chapter, lopIds);
+          closeModal("createPracticeSetModal");
+          showToast("✓ Đã tạo đề luyện tập", "success");
+          loadMyPracticeSets();
+        } catch (err) {
+          msg.textContent = "Lỗi: " + err.message;
+          msg.style.display = "block";
+        } finally {
+          btn.disabled = false;
+          btn.innerHTML = '<i class="fas fa-save"></i> Tạo đề';
+        }
+      }
+
+      async function loadMyPracticeSets() {
+        const container = document.getElementById("practiceSetsListContainer");
+        if (!container) return;
+        container.innerHTML = '<div style="text-align: center; padding: 16px; color: var(--gray-400)"><i class="fas fa-spinner fa-spin"></i></div>';
+        let sets;
+        try {
+          sets = await listMyPracticeSets();
+        } catch (err) {
+          container.innerHTML = `<div class="empty">Lỗi tải đề luyện tập: ${err.message}</div>`;
+          return;
+        }
+
+        if (!sets.length) {
+          container.innerHTML = `<div class="empty">Chưa có đề luyện tập nào — bấm "Tạo đề luyện tập" ở trên để bắt đầu.</div>`;
+          return;
+        }
+
+        container.innerHTML = `
+          <table class="data-table">
+            <thead><tr><th>Tên đề</th><th>Chương</th><th>Số câu</th><th>Số Lớp</th><th></th></tr></thead>
+            <tbody>
+              ${sets
+                .map(
+                  (s) => `
+                <tr>
+                  <td>${s.ten}</td>
+                  <td>${s.chapter}</td>
+                  <td>${s.questionCount}</td>
+                  <td>${s.lopIds.length}</td>
+                  <td style="text-align:right"><button class="btn btn-outline btn-sm" style="color: var(--red)" onclick="deletePracticeSetWithConfirm('${s.id}', '${s.ten.replace(/'/g, "\\'")}')">Xóa</button></td>
+                </tr>`,
+                )
+                .join("")}
+            </tbody>
+          </table>`;
+      }
+
+      async function deletePracticeSetWithConfirm(id, ten) {
+        if (!confirm(`Xóa đề luyện tập "${ten}"? Học viên sẽ không còn thấy đề này nữa.`)) return;
+        try {
+          await deletePracticeSet(id);
+          showToast("✓ Đã xóa đề luyện tập", "success");
+          loadMyPracticeSets();
+        } catch (err) {
+          showToast("Lỗi: " + err.message, "error");
+        }
+      }
+
+      // ════════════════════════════════════════════
+      // VIỆC 4.2 — BẢNG XẾP HẠNG (nhúng trong Quản lý nội dung, trước chỉ có link ra
+      // student/xep-hang.html). Tái dùng getLopLeaderboard() đã có (RBAC đúng sẵn cho Teacher).
+      // ════════════════════════════════════════════
+
+      let leaderboardMyLop = [];
+
+      async function loadTeacherLeaderboard() {
+        const wrap = document.getElementById("leaderboardLopSelectWrap");
+        const content = document.getElementById("leaderboardContent");
+        content.innerHTML = '<div class="empty"><i class="fas fa-spinner fa-spin"></i></div>';
+
+        try {
+          leaderboardMyLop = await authListMyLop();
+        } catch (err) {
+          content.innerHTML = `<div class="empty">Lỗi tải danh sách lớp: ${err.message}</div>`;
+          return;
+        }
+
+        if (!leaderboardMyLop.length) {
+          wrap.style.display = "none";
+          content.innerHTML = `<div class="empty">Bạn chưa chủ nhiệm lớp nào — chưa có bảng xếp hạng để xem.</div>`;
+          return;
+        }
+
+        if (leaderboardMyLop.length > 1) {
+          wrap.style.display = "block";
+          const sel = document.getElementById("leaderboardLopSelect");
+          sel.innerHTML = leaderboardMyLop.map((l) => `<option value="${l.id}">${l.ten}</option>`).join("");
+        } else {
+          wrap.style.display = "none";
+        }
+
+        await loadLeaderboardTable(leaderboardMyLop[0].id);
+      }
+
+      function onLeaderboardLopChange() {
+        loadLeaderboardTable(document.getElementById("leaderboardLopSelect").value);
+      }
+
+      async function loadLeaderboardTable(lopId) {
+        const content = document.getElementById("leaderboardContent");
+        content.innerHTML = '<div class="empty"><i class="fas fa-spinner fa-spin"></i></div>';
+        try {
+          const data = await getLopLeaderboard(lopId);
+          const members = data.members || [];
+          if (!members.length) {
+            content.innerHTML = `<div class="empty">Lớp chưa có học viên nào.</div>`;
+            return;
+          }
+          // Xếp theo điểm thi thử TB giảm dần — cùng quy ước với student/xep-hang.html
+          // (avgExamScore null = chưa từng thi, xếp cuối, không tính là 0 điểm).
+          const sorted = [...members].sort((a, b) => {
+            const av = a.avgExamScore ?? -1;
+            const bv = b.avgExamScore ?? -1;
+            return bv - av;
+          });
+          content.innerHTML = `
+            <table class="data-table">
+              <thead><tr><th>#</th><th>Học viên</th><th>Điểm thi TB</th><th>Số lượt thi</th><th>Điểm luyện tập TB</th></tr></thead>
+              <tbody>
+                ${sorted
+                  .map(
+                    (m, i) => `
+                  <tr>
+                    <td>${i + 1}</td>
+                    <td>${m.name}</td>
+                    <td>${m.avgExamScore == null ? "—" : m.avgExamScore.toFixed(1)}</td>
+                    <td>${m.examAttempts}</td>
+                    <td>${m.avgPracticeScore == null ? "Chưa luyện tập" : m.avgPracticeScore.toFixed(1)}</td>
+                  </tr>`,
+                  )
+                  .join("")}
+              </tbody>
+            </table>`;
+        } catch (err) {
+          content.innerHTML = `<div class="empty">Lỗi tải bảng xếp hạng: ${err.message}</div>`;
+        }
+      }
+
+      // ════════════════════════════════════════════
+      // GAP 2 MỤC 2 — DANH SÁCH THÀNH VIÊN (tìm kiếm + thêm/sửa/xóa)
+      // Teacher-only, không đặt trong admin-common.js — xem comment ở showPanel() dispatch.
+      // ════════════════════════════════════════════
+
+      let membersMyLop = [];
+      let membersCurrentLopId = null;
+      let membersRoster = []; // roster đầy đủ của lớp đang chọn (chưa lọc)
+
+      async function loadMembers() {
+        const wrap = document.getElementById("membersLopSelectWrap");
+        const content = document.getElementById("membersContent");
+        content.innerHTML = '<div class="empty"><i class="fas fa-spinner fa-spin"></i></div>';
+
+        try {
+          membersMyLop = await authListMyLop();
+        } catch (err) {
+          content.innerHTML = `<div class="empty">Lỗi tải danh sách lớp: ${err.message}</div>`;
+          return;
+        }
+
+        if (!membersMyLop.length) {
+          wrap.style.display = "none";
+          content.innerHTML = `<div class="empty">Bạn hiện chưa được phân công chủ nhiệm lớp nào — không có lớp để quản lý thành viên.</div>`;
+          return;
+        }
+
+        if (membersMyLop.length > 1) {
+          // 1 GV có thể chủ nhiệm nhiều Lớp (VD CNTTA, CNTTB, Phân tích dữ liệu) — mặc định gộp
+          // xem tất cả, cột "Lớp" ở bảng mới thật sự phân biệt được từng dòng (Việc 2, 2026-08-16).
+          // Vẫn giữ lựa chọn xem riêng 1 lớp qua dropdown như trước.
+          wrap.style.display = "block";
+          const sel = document.getElementById("membersLopSelect");
+          sel.innerHTML =
+            `<option value="">Tất cả lớp của tôi (${membersMyLop.length})</option>` +
+            membersMyLop.map((l) => `<option value="${l.id}">${l.ten}</option>`).join("");
+          membersCurrentLopId = "";
+        } else {
+          wrap.style.display = "none";
+          membersCurrentLopId = membersMyLop[0].id;
+        }
+
+        await loadMembersRoster();
+      }
+
+      function onMembersLopChange() {
+        membersCurrentLopId = document.getElementById("membersLopSelect").value;
+        loadMembersRoster();
+      }
+
+      async function loadMembersRoster() {
+        const content = document.getElementById("membersContent");
+        content.innerHTML = '<div class="empty"><i class="fas fa-spinner fa-spin"></i></div>';
+        const lopTenById = Object.fromEntries(membersMyLop.map((l) => [l.id, l.ten]));
+        try {
+          if (membersCurrentLopId === "") {
+            // Gộp roster của MỌI lớp đang chủ nhiệm — mỗi học viên chỉ thuộc đúng 1 lớp nên
+            // không có trùng lặp giữa các mảng con.
+            const rosters = await Promise.all(membersMyLop.map((l) => authListHocVien(l.id)));
+            membersRoster = rosters.flat();
+          } else {
+            membersRoster = await authListHocVien(membersCurrentLopId);
+          }
+          membersRoster = membersRoster.map((s) => ({ ...s, lopTen: lopTenById[s.lopId] || "—" }));
+        } catch (err) {
+          content.innerHTML = `<div class="empty">Lỗi tải danh sách thành viên: ${err.message}</div>`;
+          return;
+        }
+        renderMembersPanel();
+      }
+
+      // Việc 4.3 (2026-08-20) — CHỐNG TRÀN: chế độ "Tất cả lớp của tôi" gộp roster nhiều lớp thành
+      // 1 bảng, trước đây render TOÀN BỘ không phân trang — giờ dùng paginateAndSort/
+      // renderPaginationControls (admin-common.js, đã chuyển sang dùng chung ở Việc 4.3). Tìm kiếm
+      // vẫn lọc client-side như cũ (dữ liệu đã tải hết 1 lần, không đổi hành vi tìm kiếm).
+      let membersDisplayList = []; // danh sách đang hiển thị SAU lọc tìm kiếm (trước khi cắt trang)
+      let membersTableState = { page: 1, pageSize: 10, sortKey: null, sortDir: "asc" };
+
+      function renderMembersPanel() {
+        const content = document.getElementById("membersContent");
+        content.innerHTML = `
+          <div class="search-row">
+            <input class="search-input" id="membersSearchInput" placeholder="🔍 Tìm theo tên/email..." oninput="filterMembersTable()" />
+            <button class="btn btn-red btn-sm" onclick="openAddMemberModal()">
+              <i class="fas fa-user-plus"></i> Thêm thành viên
+            </button>
+          </div>
+          <div class="data-table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr><th>Tên</th><th>Email</th><th>Lớp</th><th>Chức vụ</th><th></th></tr>
+              </thead>
+              <tbody id="membersTableRows"></tbody>
+            </table>
+          </div>
+          <div id="membersPagination"></div>`;
+        membersTableState.page = 1;
+        renderMembersTableRows(membersRoster);
+      }
+
+      function changeMembersPage(page) {
+        membersTableState.page = page;
+        renderMembersTableRows(membersDisplayList);
+      }
+
+      function renderMembersTableRows(list) {
+        membersDisplayList = list;
+        const tbody = document.getElementById("membersTableRows");
+        if (!list.length) {
+          tbody.innerHTML = '<tr><td colspan="5" class="empty">Không có học viên nào khớp</td></tr>';
+          document.getElementById("membersPagination").innerHTML = "";
+          return;
+        }
+        const { pageItems, totalPages } = paginateAndSort(membersTableState, list);
+        renderPaginationControls("membersPagination", membersTableState, totalPages, "changeMembersPage");
+        tbody.innerHTML = pageItems
+          .map(
+            (s) => `
+          <tr>
+            <td>${s.name}</td>
+            <td>${s.email}</td>
+            <td style="font-size: 0.75rem; color: var(--gray-500)">${s.lopTen}</td>
+            <td>
+              ${chucVuBadge(s.chucVu)}
+              <select class="form-input" style="font-size: 0.72rem; padding: 3px 6px; margin-top: 4px; display: block;" onchange="memberChangeChucVu('${s.id}', this.value)">
+                <option value="Học viên" ${s.chucVu === "Học viên" ? "selected" : ""}>Học viên</option>
+                <option value="Lớp trưởng" ${s.chucVu === "Lớp trưởng" ? "selected" : ""}>Lớp trưởng</option>
+                <option value="Lớp phó" ${s.chucVu === "Lớp phó" ? "selected" : ""}>Lớp phó</option>
+              </select>
+            </td>
+            <td><button class="btn btn-outline btn-sm" style="color: var(--red)" onclick="removeMemberFromLop('${s.id}')">Gỡ khỏi lớp</button></td>
+          </tr>`,
+          )
+          .join("");
+      }
+
+      function filterMembersTable() {
+        const q = document.getElementById("membersSearchInput").value.trim().toLowerCase();
+        membersTableState.page = 1; // tìm kiếm mới -> luôn quay về trang 1, tránh trang trống
+        if (!q) return renderMembersTableRows(membersRoster);
+        const filtered = membersRoster.filter(
+          (s) => s.name.toLowerCase().includes(q) || s.email.toLowerCase().includes(q),
+        );
+        renderMembersTableRows(filtered);
+      }
+
+      async function memberChangeChucVu(userId, chucVu) {
+        try {
+          await authChangeChucVu(userId, chucVu);
+          showToast("Đã cập nhật chức vụ!", "success");
+          const s = membersRoster.find((x) => x.id === userId);
+          if (s) s.chucVu = chucVu;
+        } catch (err) {
+          showToast("Lỗi: " + err.message, "error");
+          loadMembersRoster();
+        }
+      }
+
+      async function removeMemberFromLop(userId) {
+        if (!confirm("Gỡ học viên này khỏi lớp? (Không xóa tài khoản, chỉ gỡ khỏi lớp)")) return;
+        try {
+          await authAssignLop(userId, null);
+          showToast("Đã gỡ khỏi lớp!", "success");
+          loadMembersRoster();
+        } catch (err) {
+          showToast("Lỗi: " + err.message, "error");
+        }
+      }
+
+      let addMemberSearchTimer = null;
+      function onAddMemberSearchInput() {
+        clearTimeout(addMemberSearchTimer);
+        addMemberSearchTimer = setTimeout(runAddMemberSearch, 350);
+      }
+
+      // Thêm thành viên cần biết chính xác thêm vào LỚP NÀO — khi đang xem gộp "Tất cả lớp của
+      // tôi" (membersCurrentLopId === "") thì không đủ thông tin đó, bắt chọn 1 lớp cụ thể trước.
+      function openAddMemberModal() {
+        if (membersCurrentLopId === "") {
+          showToast("Chọn 1 lớp cụ thể ở trên trước khi thêm thành viên", "error");
+          return;
+        }
+        document.getElementById("addMemberSearchInput").value = "";
+        document.getElementById("addMemberSearchResults").innerHTML = "";
+        openModal("addMemberModal");
+      }
+
+      async function runAddMemberSearch() {
+        const email = document.getElementById("addMemberSearchInput").value.trim();
+        const resultsEl = document.getElementById("addMemberSearchResults");
+        if (email.length < 3) {
+          resultsEl.innerHTML = '<div style="color: var(--gray-500)">Nhập tối thiểu 3 ký tự...</div>';
+          return;
+        }
+        resultsEl.innerHTML = '<div class="empty"><i class="fas fa-spinner fa-spin"></i></div>';
+        try {
+          const results = await authSearchStudentsByEmail(email);
+          if (!results.length) {
+            resultsEl.innerHTML = '<div style="color: var(--gray-500)">Không tìm thấy học viên nào.</div>';
+            return;
+          }
+          const inLopIds = new Set(membersRoster.map((s) => s.id));
+          resultsEl.innerHTML = results
+            .map((s) => {
+              const already = inLopIds.has(s.id);
+              const otherLop = s.lopId && !already ? ` <span style="color: var(--gray-400)">(đang ở lớp khác)</span>` : "";
+              return `
+              <div style="display:flex; align-items:center; justify-content:space-between; padding:8px 0; border-bottom:1px solid #f0f0f0;">
+                <div>${s.name} — ${s.email}${otherLop}</div>
+                ${
+                  already
+                    ? '<span style="color: var(--gray-400); font-size: 0.75rem;">Đã trong lớp</span>'
+                    : `<button class="btn btn-red btn-sm" onclick="addMemberToLop('${s.id}')">Thêm</button>`
+                }
+              </div>`;
+            })
+            .join("");
+        } catch (err) {
+          resultsEl.innerHTML = `<div style="color: var(--red)">Lỗi: ${err.message}</div>`;
+        }
+      }
+
+      async function addMemberToLop(userId) {
+        try {
+          await authAssignLop(userId, membersCurrentLopId);
+          showToast("Đã thêm vào lớp!", "success");
+          closeModal("addMemberModal");
+          loadMembersRoster();
+        } catch (err) {
+          showToast("Lỗi: " + err.message, "error");
+        }
+      }
+
+      // ════════════════════════════════════════════
+      // GAP 2 MỤC 3 — NHẬT KÝ HOẠT ĐỘNG LỚP
+      // ════════════════════════════════════════════
+
+      const LOP_ACTIVITY_LABELS = {
+        ChucVuChanged: "Đổi Chức vụ",
+        StudentAdded: "Thêm vào lớp",
+        StudentRemoved: "Gỡ khỏi lớp",
+      };
+
+      async function loadLopAudit() {
+        const wrap = document.getElementById("lopauditLopSelectWrap");
+        const content = document.getElementById("lopauditContent");
+        content.innerHTML = '<div class="empty"><i class="fas fa-spinner fa-spin"></i></div>';
+
+        let myLop;
+        try {
+          myLop = await authListMyLop();
+        } catch (err) {
+          content.innerHTML = `<div class="empty">Lỗi tải danh sách lớp: ${err.message}</div>`;
+          return;
+        }
+
+        if (!myLop.length) {
+          wrap.style.display = "none";
+          content.innerHTML = `<div class="empty">Bạn hiện chưa được phân công chủ nhiệm lớp nào — không có nhật ký để xem.</div>`;
+          return;
+        }
+
+        if (myLop.length > 1) {
+          wrap.style.display = "block";
+          const sel = document.getElementById("lopauditLopSelect");
+          sel.innerHTML = myLop.map((l) => `<option value="${l.id}">${l.ten}</option>`).join("");
+        } else {
+          wrap.style.display = "none";
+        }
+
+        await loadLopAuditEntries(myLop[0].id);
+      }
+
+      function onLopAuditLopChange() {
+        loadLopAuditEntries(document.getElementById("lopauditLopSelect").value);
+      }
+
+      async function loadLopAuditEntries(lopId) {
+        const content = document.getElementById("lopauditContent");
+        content.innerHTML = '<div class="empty"><i class="fas fa-spinner fa-spin"></i></div>';
+        try {
+          const log = await authListLopActivityLog(lopId, 100);
+          renderLopAuditTable(log);
+        } catch (err) {
+          content.innerHTML = `<div class="empty">Lỗi tải nhật ký: ${err.message}</div>`;
+        }
+      }
+
+      function renderLopAuditTable(log) {
+        const content = document.getElementById("lopauditContent");
+        if (!log.length) {
+          content.innerHTML = '<div class="empty">Chưa có hoạt động nào được ghi nhận cho lớp này.</div>';
+          return;
+        }
+        const rows = log
+          .map((l) => {
+            const label = LOP_ACTIVITY_LABELS[l.actionType] || l.actionType;
+            let detail = "";
+            if (l.actionType === "ChucVuChanged") {
+              detail = `${l.oldValue || "—"} → ${l.newValue || "—"}`;
+            }
+            const when = new Date(l.createdAtUtc).toLocaleString("vi-VN");
+            return `
+            <tr>
+              <td>${when}</td>
+              <td>${label}</td>
+              <td>${l.targetName}</td>
+              <td>${detail}</td>
+              <td>${l.actorName}</td>
+            </tr>`;
+          })
+          .join("");
+        content.innerHTML = `
+          <div class="data-table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr><th>Thời gian</th><th>Hành động</th><th>Học viên</th><th>Chi tiết</th><th>Người thực hiện</th></tr>
+              </thead>
+              <tbody>${rows}</tbody>
+            </table>
+          </div>`;
+      }
+
+      document.addEventListener("DOMContentLoaded", init);
+    </script>
+
+    <nav class="bottom-nav">
+      <a href="../index.html" class="nav-item"
+        ><i class="fas fa-home"></i><span>Trang chủ</span></a
+      >
+
+
+
+      <a href="../student/tien-do.html" class="nav-item"
+        ><i class="fas fa-calendar-alt"></i><span>Tiến độ</span></a
+      >
+      <a href="../student/xep-hang.html" class="nav-item"
+        ><i class="fas fa-trophy"></i><span>Bảng XH</span></a
+      >
+
+      <a href="quan-ly-noi-dung.html" class="nav-item active"
+        ><i class="fas fa-shield-alt"></i><span>Tài khoản</span></a
+      >
+    </nav>
+  </body>
+</html>

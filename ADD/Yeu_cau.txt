@@ -1,0 +1,18 @@
+Yêu cầu	Kết quả mong muốn
+1. Nhận diện thể loại	Xác định văn bản có phải tác phẩm báo chí chính luận liên quan đến Đảng hay thuộc thể loại khác, chẳng hạn bài nghiên cứu kỹ thuật. Nếu đoạn nhập quá ngắn, báo chưa đủ dữ kiện.
+2. Tóm tắt từng bài	Nêu chủ đề, nội dung chính, các luận điểm nổi bật và thông điệp mà bài viết truyền tải.
+3. Nhận diện tư tưởng và quan điểm	Xác định tác giả đang khẳng định, dẫn lại hay phản bác quan điểm nào. Phát hiện những từ hoặc cụm từ có thể làm thay đổi hoặc đảo ngược ý nghĩa, kể cả khi chỉ khác một chữ.
+4. Kiểm tra tính đảng	Đối chiếu các luận điểm với văn kiện và quan điểm liên quan của Đảng. Đánh dấu nội dung có dấu hiệu sai lệch, xuyên tạc hoặc chống phá để người duyệt xem xét. Mỗi cảnh báo cần chỉ rõ câu gốc, ngữ cảnh và căn cứ đối chiếu.
+5. Đánh giá tính chiến đấu	Nhận xét bài có nêu rõ vấn đề cần phản biện, phản bác trực tiếp và sử dụng lý lẽ, dẫn chứng thuyết phục hay không. Chỉ ra đoạn thể hiện tốt và đoạn còn yếu.
+6. Kiểm tra sao chép và tỷ lệ trích dẫn	Chỉ ra đoạn trùng và nguồn tương ứng. Hiển thị riêng tỷ lệ trích dẫn có ghi nguồn và tỷ lệ trùng lặp chưa thấy ghi nguồn, đồng thời cảnh báo khi vượt ngưỡng có thể cấu hình.
+
+tôi muốn 2 thể đăng nhập
+1. tài khoản học sinh:(1) tải file tài liệu lên để kiểm tra 6 yêu cầu trên, file tài liệu kiểu doc hoặc docx, hoặc pdf hoặc có thể copy một đoạn văn vào.
+2. tài khoản giáo viên:  (1) tải file tài liệu lên để kiểm tra 6 yêu cầu trên, file tài liệu kiểu doc hoặc docx, hoặc pdf hoặc có thể copy một đoạn văn vào (2) tải file tài liệu nguồn lên rồi lưu lại tệp dữ liệu. sau khi tải thì học tập lại mô hình
+
+
+tóm tắt về mô hình 
+Tên chatbot — Trợ lý Chính luận
+Dòng mô tả — Hỏi đáp về Đảng, tra cứu văn kiện và hỗ trợ thẩm định bài viết chính luận.
+để dạng chatbot
+mô hình dùng api của openai để xử lý

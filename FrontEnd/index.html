@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Hỏi đáp về Đảng, tra cứu văn kiện và hỗ trợ thẩm định bài viết chính luận.">
+  <meta name="theme-color" content="#8e171e">
+  <title>Trợ lý Chính luận</title>
+  <link rel="stylesheet" href="css/editorial.css?v=8">
+  <script src="api-client.js?v=2" defer></script>
+  <script src="js/editorial-results.js?v=3" defer></script>
+  <script src="js/editorial-community.js?v=3" defer></script>
+  <script src="js/editorial.js?v=15" defer></script>
+</head>
+<body>
+  <div id="workspace" class="workspace" hidden>
+    <aside class="sidebar" id="workspace-menu">
+      <a class="brand" href="./" aria-label="Trợ lý Chính luận">
+        <img class="brand-mark" src="assets/dang-ky.png" width="330" height="220" alt="">
+        <span>Trợ lý Chính luận</span>
+      </a>
+      <button type="button" class="new-chat" id="new-chat" aria-label="Cuộc trò chuyện mới">
+        <span class="new-chat-icon" aria-hidden="true">+</span>
+        <span class="new-chat-full" aria-hidden="true">Cuộc trò chuyện mới</span>
+        <span class="new-chat-short" aria-hidden="true">Chat mới</span>
+      </button>
+      <ul class="saved-conversations" id="saved-conversations" aria-label="Cuộc trò chuyện đã lưu" hidden></ul>
+      <div class="sidebar-footer">
+        <nav aria-label="Không gian làm việc">
+          <button type="button" class="nav-item" data-mode="chat" data-start-session aria-pressed="true">Hỏi đáp và tra cứu</button>
+          <button type="button" class="nav-item" data-mode="review" data-start-session aria-pressed="false">Thẩm định văn bản</button>
+          <button type="button" class="nav-item" data-mode="library" aria-pressed="false" aria-controls="library">Kho tài liệu nguồn</button>
+          <button type="button" class="nav-item" data-mode="community" aria-pressed="false" aria-controls="community">Cộng đồng bàn luận</button>
+          <button type="button" class="nav-item" data-mode="guide" aria-pressed="false" aria-controls="guide">Hướng dẫn sử dụng</button>
+        </nav>
+        <div class="account">
+          <div class="account-heading">
+            <span class="avatar account-avatar" aria-hidden="true">
+              <img id="account-avatar" alt="" hidden>
+              <span id="account-avatar-initial"></span>
+            </span>
+            <div class="account-identity">
+              <span class="account-name" id="account-name"></span>
+              <span class="account-role" id="account-role"></span>
+            </div>
+          </div>
+          <div class="account-actions">
+            <button type="button" class="nav-item account-profile" data-mode="profile" aria-pressed="false" aria-controls="profile">Trang cá nhân</button>
+            <button type="button" class="signout" id="signout">Đăng xuất</button>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="topbar-title">
+          <button type="button" class="small-button menu-toggle" id="menu-toggle" aria-label="Thu gọn menu"
+            aria-expanded="true" aria-controls="workspace-menu" title="Thu gọn menu">
+            <span class="menu-toggle-icon" aria-hidden="true"></span>
+          </button>
+          <h2 id="view-title" tabindex="-1">Hỏi đáp và tra cứu</h2>
+        </div>
+        <div class="conversation-tools" id="conversation-tools">
+          <button type="button" class="small-button" id="delete-conversation" disabled>Xoá nội dung</button>
+        </div>
+      </header>
+      <p class="status conversation-status" id="conversation-status" role="status"></p>
+
+      <section class="conversation" id="conversation" aria-label="Cuộc trò chuyện">
+        <div class="empty-state" id="empty-state">
+          <div class="welcome">
+            <div class="welcome-copy">
+              <h1 id="welcome-title">Hỏi đáp và tra cứu</h1>
+              <p id="welcome-description">Đặt câu hỏi về Đảng, tra cứu văn kiện hoặc đính kèm bài viết để hỏi về nội dung.</p>
+            </div>
+            <img class="welcome-flag" src="assets/dang-ky.png" width="330" height="220" alt="Cờ Đảng Cộng sản Việt Nam">
+          </div>
+          <div class="starter-list" id="starters">
+            <button type="button" class="starter" data-question="Những yếu tố nào giúp nhận diện một bài báo chính luận?">
+              <strong>Hỏi về chính luận</strong>
+              <span>Nhận diện thể loại bài viết</span>
+            </button>
+            <button type="button" class="starter" data-question="Hãy tra cứu các văn kiện về công tác xây dựng Đảng trong kho tài liệu.">
+              <strong>Tra cứu văn kiện</strong>
+              <span>Tìm căn cứ trong kho nguồn</span>
+            </button>
+            <button type="button" class="starter" data-start-review>
+              <strong>Thẩm định bài viết</strong>
+              <span>Kiểm tra theo sáu tiêu chí</span>
+            </button>
+          </div>
+        </div>
+        <div id="messages" class="messages" role="log" aria-live="polite" aria-relevant="additions text"></div>
+      </section>
+
+      <section class="composer-wrap" id="composer-wrap" aria-label="Gửi nội dung">
+        <form class="composer" id="composer">
+          <div class="composer-modes" aria-label="Chế độ gửi">
+            <button type="button" data-mode="chat" aria-pressed="true">Hỏi đáp</button>
+            <button type="button" data-mode="review" aria-pressed="false">Thẩm định</button>
+          </div>
+          <label for="prompt" class="sr-only" id="prompt-label">Câu hỏi</label>
+          <textarea id="prompt" rows="2" maxlength="4000" placeholder="Đặt câu hỏi về Đảng hoặc văn kiện…"></textarea>
+          <div class="attachment" id="attachment" hidden>
+            <span id="attachment-name"></span>
+            <button type="button" id="remove-file" aria-label="Bỏ tệp đính kèm">×</button>
+          </div>
+          <div class="composer-actions">
+          <div id="upload-controls">
+              <label for="document-file" class="file-button">Đính kèm tệp</label>
+              <input class="sr-only" type="file" id="document-file" accept=".doc,.docx,.pdf">
+              <span class="file-hint">DOC, DOCX, PDF · 10 MB</span>
+            </div>
+            <button type="submit" class="primary" id="send">Gửi câu hỏi</button>
+          </div>
+        </form>
+        <p class="footnote" id="composer-status" role="status">Hãy kiểm tra lại nguồn trước khi sử dụng kết quả.</p>
+      </section>
+
+      <section class="profile content-width" id="profile" aria-labelledby="profile-title" hidden>
+        <form class="panel" id="profile-form">
+          <h2 id="profile-title" tabindex="-1">Thông tin cá nhân</h2>
+          <fieldset id="profile-fields" disabled>
+            <div class="form-grid">
+              <div>
+                <label for="profile-name">Họ và tên</label>
+                <input id="profile-name" type="text" autocomplete="name" maxlength="256" required>
+              </div>
+              <div>
+                <label for="profile-birth-date">Ngày sinh</label>
+                <input id="profile-birth-date" type="date" autocomplete="bday">
+              </div>
+              <div>
+                <label for="profile-phone">Số điện thoại</label>
+                <input id="profile-phone" type="tel" inputmode="tel" autocomplete="tel-national" maxlength="10"
+                       pattern="0[0-9]{9}" aria-describedby="profile-phone-hint">
+                <p class="field-hint" id="profile-phone-hint">10 chữ số, bắt đầu bằng 0.</p>
+              </div>
+              <div>
+                <label for="profile-email">Địa chỉ email</label>
+                <input id="profile-email" type="email" autocomplete="email" maxlength="256" required aria-describedby="profile-email-hint">
+                <p class="field-hint" id="profile-email-hint">Email dùng để đăng nhập.</p>
+              </div>
+            </div>
+            <button type="submit" class="primary form-action">Lưu thay đổi</button>
+          </fieldset>
+          <p class="status" id="profile-status" role="status"></p>
+          <button type="button" class="small-button form-action" id="profile-retry" hidden>Thử tải lại</button>
+        </form>
+        <form class="panel" id="profile-avatar-form">
+          <h2>Ảnh đại diện</h2>
+          <fieldset id="profile-avatar-fields" disabled>
+            <div class="profile-avatar-settings">
+              <span class="avatar profile-avatar">
+                <img id="profile-avatar" alt="Ảnh đại diện hiện tại" hidden>
+                <span id="profile-avatar-initial" aria-hidden="true"></span>
+              </span>
+              <div class="profile-avatar-input">
+                <label for="profile-avatar-file">Chọn ảnh đại diện</label>
+                <input id="profile-avatar-file" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="profile-avatar-hint" required>
+                <p class="field-hint" id="profile-avatar-hint">JPG, PNG hoặc WebP · tối đa 5 MB</p>
+                <button type="submit" class="primary form-action">Lưu ảnh đại diện</button>
+              </div>
+            </div>
+          </fieldset>
+          <p id="profile-avatar-status" class="status" role="status"></p>
+        </form>
+      </section>
+
+      <section class="library content-width" id="library" aria-labelledby="library-title" hidden>
+        <header class="library-head">
+          <h1 id="library-title" tabindex="-1">Kho tài liệu nguồn</h1>
+          <p>Chọn một tài liệu để đọc nội dung ngay trên trang.</p>
+        </header>
+        <form class="panel" id="source-form" hidden>
+          <h2>Thêm tài liệu</h2>
+          <label for="source-file">Tệp nguồn</label>
+          <input id="source-file" type="file" accept=".doc,.docx,.pdf" required>
+          <p class="field-hint">DOC, DOCX, PDF · tối đa 10 MB. Hệ thống đặt tên hiển thị theo nội dung tệp.</p>
+          <p class="field-hint">PDF dạng ảnh được nhận dạng chữ trong nền. Tệp nhiều trang có thể mất vài phút.</p>
+          <label for="source-kind">Loại nguồn</label>
+          <select id="source-kind">
+            <option value="reference">Tài liệu tham khảo</option>
+            <option value="official">Văn kiện dùng để đối chiếu tính đảng</option>
+          </select>
+          <label for="source-url">Liên kết gốc (nếu có)</label>
+          <input id="source-url" type="url" maxlength="2000" placeholder="https://…">
+          <button class="primary form-action" type="submit">Lưu và lập chỉ mục</button>
+          <p class="status" id="source-status" role="status"></p>
+        </form>
+        <form class="panel" id="threshold-form" hidden>
+          <h2>Ngưỡng cảnh báo</h2>
+          <div class="form-grid">
+            <div>
+              <label for="cited-threshold">Trích dẫn có ghi nguồn (%)</label>
+              <input id="cited-threshold" type="number" min="0" max="100" step="0.01" required>
+            </div>
+            <div>
+              <label for="uncredited-threshold">Trùng lặp chưa thấy ghi nguồn (%)</label>
+              <input id="uncredited-threshold" type="number" min="0" max="100" step="0.01" required>
+            </div>
+          </div>
+          <button class="small-button form-action" type="submit" disabled>Lưu ngưỡng</button>
+          <p class="status" id="threshold-status" role="status"></p>
+        </form>
+        <section class="panel source-list-panel" aria-labelledby="sources-title">
+          <h2 id="sources-title">Tài liệu đã lập chỉ mục</h2>
+          <p class="status" id="library-status" role="status"></p>
+          <ul id="source-list" class="source-list"></ul>
+        </section>
+      </section>
+
+      <dialog class="panel source-reader" id="source-reader" aria-labelledby="source-reader-title">
+        <div class="source-reader-head">
+          <h2 id="source-reader-title">Nội dung tài liệu</h2>
+          <button class="small-button" id="source-reader-close" type="button" autofocus>Đóng</button>
+        </div>
+        <p class="result-note" id="source-reader-views" hidden></p>
+        <form id="source-rename-form" hidden>
+          <label for="source-new-title">Tên hiển thị của tài liệu</label>
+          <input id="source-new-title" type="text" maxlength="240" required>
+          <button class="primary form-action" type="submit">Lưu tên mới</button>
+        </form>
+        <p class="status" id="source-reader-status" role="status"></p>
+        <div class="source-reader-text" id="source-reader-text" role="region" aria-label="Văn bản tài liệu" tabindex="0" hidden></div>
+      </dialog>
+
+      <section class="community content-width" id="community" aria-labelledby="community-title" hidden>
+        <header class="library-head">
+          <h1 id="community-title" tabindex="-1">Cộng đồng bàn luận</h1>
+          <p>Đặt câu hỏi, chia sẻ tài liệu và trao đổi với học sinh, giáo viên.</p>
+        </header>
+
+        <div id="community-feed">
+          <details class="panel" id="community-compose">
+            <summary>Viết bài đăng</summary>
+            <form id="community-post-form">
+              <fieldset>
+                <label for="community-post-title">Tiêu đề</label>
+                <input id="community-post-title" name="title" type="text" maxlength="160" required>
+                <label for="community-post-text">Nội dung</label>
+                <textarea id="community-post-text" name="text" rows="4" maxlength="8000" placeholder="Nhập nội dung hoặc đính kèm tệp bên dưới"></textarea>
+                <label for="community-audience">Ai được xem và bình luận?</label>
+                <select id="community-audience" name="audience">
+                  <option value="Everyone">Tất cả học sinh và giáo viên</option>
+                  <option value="Students">Chỉ học sinh</option>
+                  <option value="Teachers">Chỉ giáo viên</option>
+                  <option value="Selected">Những người được chọn theo email</option>
+                </select>
+                <div id="community-email-field" hidden>
+                  <label for="community-emails">Email đăng ký của người được xem</label>
+                  <textarea id="community-emails" name="emails" rows="3" maxlength="12900" aria-describedby="community-email-hint" disabled></textarea>
+                  <p class="field-hint" id="community-email-hint">Tối đa 50 email. Viết mỗi email trên một dòng hoặc cách nhau bằng dấu phẩy.</p>
+                </div>
+                <span class="community-field-label" id="community-post-file-label">Tệp đính kèm (nếu có)</span>
+                <div class="community-picker">
+                  <input class="sr-only" id="community-post-files" name="files" type="file" multiple
+                    accept=".doc,.docx,.pdf,.txt,.jpg,.jpeg,.png,.webp,.gif"
+                    aria-labelledby="community-post-file-label" aria-describedby="community-post-file-hint">
+                  <label class="file-button" for="community-post-files">Chọn tệp</label>
+                  <span class="community-file-name" role="status">Chưa chọn tệp</span>
+                </div>
+                <p class="field-hint" id="community-post-file-hint">DOC, DOCX, PDF, TXT hoặc ảnh JPG, PNG, WebP, GIF. Tối đa 3 tệp, tổng dung lượng 5 MB.</p>
+                <button type="submit" class="primary form-action">Đăng bài</button>
+              </fieldset>
+              <p class="status" id="community-post-status" role="status"></p>
+            </form>
+          </details>
+
+          <section class="panel" aria-labelledby="community-feed-title">
+            <div class="community-section-head">
+              <h2 id="community-feed-title" tabindex="-1">Bài đăng bạn có thể xem</h2>
+              <button class="small-button" id="community-refresh" type="button">Làm mới</button>
+            </div>
+            <p class="status" id="community-feed-status" role="status"></p>
+            <ul class="community-list" id="community-posts"></ul>
+            <nav class="community-pagination" id="community-feed-pages" aria-label="Các trang bài đăng" hidden>
+              <button type="button" class="small-button" data-page-step="-1">Trang trước</button>
+              <span></span>
+              <button type="button" class="small-button" data-page-step="1">Trang sau</button>
+            </nav>
+          </section>
+        </div>
+
+        <div class="community-thread" id="community-thread" hidden>
+          <button class="small-button" id="community-back" type="button">Về danh sách bài đăng</button>
+          <p class="status" id="community-thread-status" role="status"></p>
+          <article class="panel" id="community-thread-post" hidden></article>
+          <section class="panel" id="community-thread-comments" aria-labelledby="community-comments-title" hidden>
+            <div class="community-section-head">
+              <h2 id="community-comments-title" tabindex="-1">Bình luận</h2>
+              <button class="small-button" id="community-refresh-comments" type="button">Làm mới</button>
+            </div>
+            <form id="community-comment-form">
+              <fieldset>
+                <label for="community-comment-text">Viết bình luận</label>
+                <textarea id="community-comment-text" name="text" rows="3" maxlength="8000" placeholder="Nhập góp ý hoặc đính kèm tệp bên dưới"></textarea>
+                <span class="community-field-label" id="community-comment-file-label">Tệp đính kèm (nếu có)</span>
+                <div class="community-picker">
+                  <input class="sr-only" id="community-comment-files" name="files" type="file" multiple
+                    accept=".doc,.docx,.pdf,.txt,.jpg,.jpeg,.png,.webp,.gif"
+                    aria-labelledby="community-comment-file-label" aria-describedby="community-comment-file-hint">
+                  <label class="file-button" for="community-comment-files">Chọn tệp</label>
+                  <span class="community-file-name" role="status">Chưa chọn tệp</span>
+                </div>
+                <p class="field-hint" id="community-comment-file-hint">DOC, DOCX, PDF, TXT hoặc ảnh JPG, PNG, WebP, GIF. Tối đa 3 tệp, tổng dung lượng 5 MB.</p>
+                <button type="submit" class="primary form-action">Gửi bình luận</button>
+              </fieldset>
+              <p class="status" id="community-comment-status" role="status"></p>
+            </form>
+            <p class="field-hint" id="community-no-comments" hidden>Chưa có bình luận.</p>
+            <ul class="community-list" id="community-comments"></ul>
+            <nav class="community-pagination" id="community-comment-pages" aria-label="Các trang bình luận" hidden>
+              <button type="button" class="small-button" data-page-step="-1">Trang trước</button>
+              <span></span>
+              <button type="button" class="small-button" data-page-step="1">Trang sau</button>
+            </nav>
+          </section>
+        </div>
+        <dialog class="panel source-reader" id="community-edit-dialog" aria-labelledby="community-edit-title">
+          <div class="source-reader-head">
+            <h2 id="community-edit-title">Chỉnh sửa</h2>
+            <button class="small-button" id="community-edit-close" type="button">Huỷ</button>
+          </div>
+          <form id="community-edit-form">
+            <fieldset>
+              <div id="community-edit-post-fields">
+                <label for="community-edit-post-title">Tiêu đề</label>
+                <input id="community-edit-post-title" type="text" maxlength="160">
+                <label for="community-edit-audience">Ai được xem và bình luận?</label>
+                <select id="community-edit-audience">
+                  <option value="Everyone">Tất cả học sinh và giáo viên</option>
+                  <option value="Students">Chỉ học sinh</option>
+                  <option value="Teachers">Chỉ giáo viên</option>
+                  <option value="Selected">Những người được chọn theo email</option>
+                </select>
+                <div id="community-edit-email-field" hidden>
+                  <label for="community-edit-emails">Email đăng ký của người được xem</label>
+                  <textarea id="community-edit-emails" rows="3" maxlength="12900" aria-describedby="community-edit-email-hint"></textarea>
+                  <p class="field-hint" id="community-edit-email-hint">Tối đa 50 email. Viết mỗi email trên một dòng hoặc cách nhau bằng dấu phẩy.</p>
+                </div>
+              </div>
+              <label for="community-edit-text">Nội dung</label>
+              <textarea id="community-edit-text" rows="5" maxlength="8000"></textarea>
+              <button class="primary form-action" type="submit">Lưu thay đổi</button>
+            </fieldset>
+            <p class="status" id="community-edit-status" role="status"></p>
+          </form>
+        </dialog>
+      </section>
+
+      <section class="guide content-width" id="guide" aria-labelledby="guide-title" hidden>
+        <header class="library-head">
+          <h1 id="guide-title" tabindex="-1">Hướng dẫn sử dụng</h1>
+          <p>Cách tra cứu, góp ý và thẩm định bài viết với Trợ lý Chính luận.</p>
+        </header>
+
+        <section class="panel">
+          <h2>Hỏi đáp và tra cứu</h2>
+          <ol>
+            <li>Chọn <strong>Hỏi đáp và tra cứu</strong> rồi nhập câu hỏi. Ví dụ “Một bài chính luận cần có những đặc điểm gì?”</li>
+            <li>Nếu muốn hỏi về bài viết cụ thể, chọn <strong>Đính kèm tệp</strong> và chọn tệp DOC, DOCX hoặc PDF, tối đa 10 MB.</li>
+            <li>Chọn <strong>Gửi câu hỏi</strong>. Đọc câu trả lời và mở các nguồn được dẫn để kiểm tra thông tin.</li>
+          </ol>
+        </section>
+        <section class="panel">
+          <h2>Thẩm định văn bản</h2>
+          <ol>
+            <li>Chọn <strong>Thẩm định văn bản</strong> rồi dán nội dung bài viết hoặc đính kèm tệp DOC, DOCX hoặc PDF, tối đa 10 MB.</li>
+            <li>Chọn <strong>Thẩm định</strong> để xem nhận xét theo từng tiêu chí, đoạn cần xem lại và căn cứ đi kèm.</li>
+            <li>Chọn <strong>Hỏi về bài này</strong> dưới báo cáo nếu muốn trợ lý giải thích thêm. Đọc lại văn bản và các nguồn được dẫn trước khi sử dụng nhận xét.</li>
+          </ol>
+        </section>
+        <section class="panel">
+          <h2>Kho tài liệu nguồn</h2>
+          <p>Học sinh và giáo viên đều có thể mở tài liệu để đọc. Giáo viên có thể thêm, đổi tên, xoá hoặc tải tệp gốc.</p>
+          <ol>
+            <li>Chọn <strong>Kho tài liệu nguồn</strong>, sau đó chọn <strong>Đọc tài liệu</strong>.</li>
+            <li>Giáo viên có thể nhập tên mới trong cửa sổ đọc rồi chọn <strong>Lưu tên mới</strong>.</li>
+            <li>Để thêm nguồn, giáo viên chọn tệp DOC, DOCX hoặc PDF tối đa 10 MB rồi chọn <strong>Lưu và lập chỉ mục</strong>. Hệ thống đọc tệp và tự đặt tên hiển thị.</li>
+          </ol>
+        </section>
+        <section class="panel">
+          <h2>Cộng đồng bàn luận</h2>
+          <ol>
+            <li>Chọn <strong>Viết bài đăng</strong>, nhập tiêu đề và nội dung hoặc đính kèm tệp.</li>
+            <li>Chọn ai được xem và bình luận. Nếu chọn người cụ thể, nhập email họ đã dùng để đăng ký. Cuối cùng, chọn <strong>Đăng bài</strong>.</li>
+            <li>Mở bài để <strong>Gửi bình luận</strong> bằng văn bản, tài liệu hoặc ảnh. Mỗi lượt gửi tối đa 3 tệp với tổng dung lượng 5 MB. Bình luận hiển thị họ tên, vai trò và thời gian gửi.</li>
+            <li>Để xoá bài của mình, mở bài và chọn <strong>Xoá bài</strong>. Bình luận và tệp trong bài cũng sẽ được xoá.</li>
+            <li>Chọn <strong>Sửa bài</strong> để cập nhật nội dung hoặc quyền xem. Bạn cũng có thể sửa hoặc xoá bình luận của mình.</li>
+          </ol>
+        </section>
+        <section class="panel">
+          <h2>Cuộc trò chuyện và trang cá nhân</h2>
+          <ul>
+            <li>Chọn <strong>Cuộc trò chuyện mới</strong> để bắt đầu chủ đề khác. Mở lại cuộc trò chuyện đã lưu từ danh sách bên trái.</li>
+            <li>Chọn <strong>Đọc tài liệu</strong> hoặc <strong>Tải tệp gốc</strong> ngay dưới tin nhắn có tệp đính kèm.</li>
+            <li>Chọn <strong>Trang cá nhân</strong> để cập nhật họ tên, email hoặc ảnh đại diện. Sau khi đổi email, dùng email mới để đăng nhập.</li>
+          </ul>
+        </section>
+      </section>
+    </main>
+  </div>
+  <noscript>Cần bật JavaScript để sử dụng Trợ lý Chính luận.</noscript>
+</body>
+</html>

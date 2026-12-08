@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#8e171e">
+  <title>Đăng nhập | Trợ lý Chính luận</title>
+  <link rel="stylesheet" href="css/editorial.css">
+  <script src="api-client.js" defer></script>
+  <script src="js/editorial-auth.js" defer></script>
+</head>
+<body class="auth-page">
+  <main class="auth-card">
+    <header class="auth-intro">
+      <img class="welcome-flag" src="assets/dang-ky.png" width="330" height="220" alt="Cờ Đảng Cộng sản Việt Nam">
+      <h1>Trợ lý Chính luận</h1>
+      <p>Hỏi đáp về Đảng, tra cứu văn kiện và hỗ trợ thẩm định bài viết chính luận.</p>
+    </header>
+    <section class="auth-content">
+      <h2 id="auth-title">Đăng nhập</h2>
+      <div class="auth-roles" id="auth-roles" aria-label="Loại tài khoản">
+        <button type="button" data-role="Student" aria-pressed="true">Học sinh</button>
+        <button type="button" data-role="Teacher" aria-pressed="false">Giáo viên</button>
+      </div>
+      <form id="auth-form">
+        <div id="name-field" hidden>
+          <label for="name">Họ và tên</label>
+          <input id="name" type="text" autocomplete="name" maxlength="200">
+        </div>
+        <label for="email">Email</label>
+        <input id="email" type="email" autocomplete="username" required maxlength="256">
+        <label for="password">Mật khẩu</label>
+        <input id="password" type="password" autocomplete="current-password" required maxlength="128">
+        <button id="auth-submit" class="primary" type="submit">Đăng nhập</button>
+        <p id="auth-status" class="status" role="status"></p>
+      </form>
+      <p class="auth-switch" id="auth-switch">
+        <button id="switch-auth" class="text-button" type="button">Đăng ký tài khoản học sinh</button>
+      </p>
+      <p class="field-hint" id="teacher-hint" hidden>Tài khoản giáo viên do quản trị viên cấp quyền.</p>
+    </section>
+  </main>
+</body>
+</html>
